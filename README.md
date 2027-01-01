@@ -56,8 +56,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/byt3sh4d0w/byt3sh4d0w/output/profile-night-green.svg">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/byt3sh4d0w/byt3sh4d0w/output/profile-night-green.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/byt3sh4d0w/byt3sh4d0w/output/profile-3d-contrib/profile-night-green.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/byt3sh4d0w/byt3sh4d0w/output/profile-3d-contrib/profile-night-green.svg">
   <img src="profile-3d-contrib/profile-night-green.svg" alt="3D GitHub contribution graph" />
 </picture>
 
