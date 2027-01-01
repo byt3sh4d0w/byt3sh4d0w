@@ -68,3 +68,5 @@
 <sub>Focused on progress, one commit at a time.</sub>
 
 </div>
+
+<sub>Co-authored with ghdne77 on profile polish.</sub>
