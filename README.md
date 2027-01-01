@@ -61,7 +61,7 @@
 
 <div align="center">
 
-<img src="profile-3d-contrib/profile-green-animate.svg" width="100%" alt="Animated 3D GitHub contribution graph" />
+<img src="profile-3d-contrib/profile-night-green.svg" width="100%" alt="Animated 3D GitHub contribution graph" />
 
 </div>
 
