@@ -42,10 +42,12 @@
 
 ## `04 / GITHUB STATISTICS`
 <div align="center">
+  
 | Metric | View |
 | :--- | :--- |
 | **Overview** | ![GitHub Streak](https://streak-stats.demolab.com?user=byt3sh4d0w&theme=dark&background=0D1117&ring=00F5A0&fire=00F5A0&currStreakLabel=00F5A0&hide_border=true) |
 | **Profile** | [View Contributions](https://github.com/byt3sh4d0w) · [Pinned Work](https://github.com/byt3sh4d0w?tab=repositories) |
+  
 </div>
 
 ## `05 / 3D CONTRIBUTION GRAPH`
