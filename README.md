@@ -55,10 +55,7 @@
 
 <div align="center">
 
-<img
-  src="https://raw.githubusercontent.com/byt3sh4d0w/byt3sh4d0w/output/profile-3d-contrib/profile-night-green.svg"
-  alt="3D GitHub contribution graph"
-/>
+<img src="profile-3d-contrib/profile-night-green.svg" width="100%" alt="Animated 3D GitHub contribution graph" />
 
 </div>
 
