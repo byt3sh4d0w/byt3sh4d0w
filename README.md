@@ -1,4 +1,3 @@
-
 <div align="center">
 
 # `BYT3SH4D0W`
@@ -35,25 +34,20 @@
 
 ## `03 / FEATURED PROJECTS`
 
-<div align="center">
-
-<a href="https://github.com/byt3sh4d0w/Nexsus-Downloder">
-  <img src="https://github-readme-stats.vercel.app/api/pin/?username=byt3sh4d0w&repo=Nexsus-Downloder&theme=transparent&hide_border=true&title_color=00F5A0&text_color=C9D1D9&icon_color=00F5A0" />
-</a>
-
-<a href="https://github.com/byt3sh4d0w/universal-device-dashboard">
-  <img src="https://github-readme-stats.vercel.app/api/pin/?username=byt3sh4d0w&repo=universal-device-dashboard&theme=transparent&hide_border=true&title_color=00F5A0&text_color=C9D1D9&icon_color=00F5A0" />
-</a>
-
-</div>
+| Project | Focus | Link |
+| :--- | :--- | :--- |
+| **Nexsus-Downloder** | Multi-interface desktop download manager (Python / PySide6) | [Repository](https://github.com/byt3sh4d0w/Nexsus-Downloder) |
+| **DevLens** | Code inspection & CI workflow tooling | [Repository](https://github.com/byt3sh4d0w/DevLens) |
+| **Universal System Healthcare Dashboard** | Portfolio systems & health monitoring dashboard | [Profile Repos](https://github.com/byt3sh4d0w?tab=repositories) |
 
 ## `04 / GITHUB STATISTICS`
 
 <div align="center">
 
-<img width="49%" src="https://github-readme-stats.vercel.app/api?username=byt3sh4d0w&show_icons=true&hide_border=true&bg_color=00000000&title_color=00F5A0&icon_color=00F5A0&text_color=C9D1D9" />
-
-<img width="49%" src="https://github-readme-stats.vercel.app/api/top-langs/?username=byt3sh4d0w&layout=compact&hide_border=true&bg_color=00000000&title_color=00F5A0&text_color=C9D1D9" />
+| Metric | View |
+| :--- | :--- |
+| **Overview** | ![GitHub Streak](https://streak-stats.demolab.com?user=byt3sh4d0w&theme=dark&background=0D1117&ring=00F5A0&fire=00F5A0&currStreakLabel=00F5A0&hide_border=true) |
+| **Profile** | [View Contributions](https://github.com/byt3sh4d0w) · [Pinned Work](https://github.com/byt3sh4d0w?tab=repositories) |
 
 </div>
 
@@ -61,7 +55,11 @@
 
 <div align="center">
 
-<img src="profile-3d-contrib/profile-green-animate.svg" width="100%" alt="Animated 3D GitHub contribution graph" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/byt3sh4d0w/byt3sh4d0w/output/profile-night-green.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/byt3sh4d0w/byt3sh4d0w/output/profile-night-green.svg">
+  <img src="profile-3d-contrib/profile-night-green.svg" alt="3D GitHub contribution graph" />
+</picture>
 
 </div>
 
