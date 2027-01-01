@@ -24,8 +24,7 @@ jobs:
       - name: Push to output branch
         uses: peaceiris/actions-gh-pages@v4
         with:
-          deploy_key: ${{ secrets.ACTIONS_DEPLOY_KEY }}
-          external_repository: ${{ github.repository }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: dist
           publish_branch: output
           force_orphan: true
