@@ -1,31 +1,51 @@
-name: GitHub-Profile-3D-Contrib
+
+name: GitHub Profile 3D Contributions
 
 on:
   schedule:
-    - cron: "0 18 * * *"
+    - cron: "17 18 * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: profile-3d-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  build:
+  generate:
+    name: Generate contribution graph
     runs-on: ubuntu-latest
-    name: generate-github-profile-3d-contrib
+    timeout-minutes: 10
+
+    permissions:
+      contents: write
 
     steps:
-      - uses: actions/checkout@v5
+      - name: Checkout current branch
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: true
 
-      - uses: yoshi389111/github-profile-3d-contrib@latest
+      - name: Generate 3D contribution graph
+        uses: yoshi389111/github-profile-3d-contrib@7173bbd078b94740e882cc369194317adc2ec7f8
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           USERNAME: ${{ github.repository_owner }}
 
-      - name: Commit and push
+      - name: Commit and push generated images
+        shell: bash
         run: |
-          git config user.name github-actions
-          git config user.email github-actions@github.com
-          git add -A .
-          if git commit -m "generated"; then
-            git push
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -- profile-3d-contrib/
+
+          if git diff --cached --quiet; then
+            echo "No graph changes detected."
+            exit 0
           fi
+
+          git commit -m "Update 3D contribution graph"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
