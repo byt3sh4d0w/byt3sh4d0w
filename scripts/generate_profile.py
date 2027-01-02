@@ -547,64 +547,79 @@ def _build_css():
     parts = [
         "text{white-space:pre;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace}"
     ]
-    # fade variants 0..7 (entrance wave starts at v*2.2%)
+    # fade variants 0..7 (entrance wave starts at v*1.8%, slow 6% ramp)
     for v in range(8):
-        s = v * 2.2
-        body = f"0%{{opacity:0;transform:translateY(6px)}}"
+        s = v * 1.8
+        body = f"0%{{opacity:0;transform:translateY(4px)}}"
         if s > 0:
-            body += f"{_pct(s)}%{{opacity:0;transform:translateY(6px)}}"
+            body += f"{_pct(s)}%{{opacity:0;transform:translateY(4px)}}"
         body += (
-            f"{_pct(s + 3.8)}%{{opacity:1;transform:translateY(0)}}"
-            "86%{opacity:1;transform:translateY(0)}"
-            "88.8%{opacity:0;transform:translateY(6px)}"
-            "100%{opacity:0;transform:translateY(6px)}"
+            f"{_pct(s + 6)}%{{opacity:1;transform:translateY(0)}}"
+            "84%{opacity:1;transform:translateY(0)}"
+            "90%{opacity:0;transform:translateY(4px)}"
+            "100%{opacity:0;transform:translateY(4px)}"
         )
         parts.append(f"@keyframes fade{v}{{{body}}}")
-        parts.append(f".an-fade{v}{{animation:fade{v} var(--d,12s) ease-out infinite}}")
-    # pop variants 0..7 (soft scale in/out)
+        parts.append(f".an-fade{v}{{animation:fade{v} var(--d,12s) ease-in-out infinite}}")
+    # soft variants 0..7 (opacity-only, very slow ramp; avatar image)
     for v in range(8):
-        s = v * 2.2
-        body = "0%{opacity:0;transform:scale(.5)}"
+        s = v * 1.8
+        body = "0%{opacity:0}"
         if s > 0:
-            body += f"{_pct(s)}%{{opacity:0;transform:scale(.5)}}"
+            body += f"{_pct(s)}%{{opacity:0}}"
         body += (
-            f"{_pct(s + 2.3)}%{{opacity:1;transform:scale(1.06)}}"
-            f"{_pct(s + 3.8)}%{{opacity:1;transform:scale(1)}}"
-            "86%{opacity:1;transform:scale(1)}"
-            "88.8%{opacity:0;transform:scale(.5)}"
-            "100%{opacity:0;transform:scale(.5)}"
+            f"{_pct(s + 6)}%{{opacity:1}}"
+            "84%{opacity:1}"
+            "90%{opacity:0}"
+            "100%{opacity:0}"
+        )
+        parts.append(f"@keyframes soft{v}{{{body}}}")
+        parts.append(f".an-soft{v}{{animation:soft{v} var(--d,14s) ease-in-out infinite}}")
+    # pop variants 0..7 (gentle scale in/out, barely overshoots)
+    for v in range(8):
+        s = v * 1.8
+        body = "0%{opacity:0;transform:scale(.75)}"
+        if s > 0:
+            body += f"{_pct(s)}%{{opacity:0;transform:scale(.75)}}"
+        body += (
+            f"{_pct(s + 2.8)}%{{opacity:1;transform:scale(1.03)}}"
+            f"{_pct(s + 5.5)}%{{opacity:1;transform:scale(1)}}"
+            "84%{opacity:1;transform:scale(1)}"
+            "90%{opacity:0;transform:scale(.75)}"
+            "100%{opacity:0;transform:scale(.75)}"
         )
         parts.append(f"@keyframes pop{v}{{{body}}}")
-        parts.append(f".an-pop{v}{{animation:pop{v} var(--d,12s) ease-out infinite}}")
-    # drop variants 0..4 (stat bars fall in)
+        parts.append(f".an-pop{v}{{animation:pop{v} var(--d,12s) ease-in-out infinite}}")
+    # drop variants 0..4 (stat bars ease down gently)
     for v in range(5):
-        s = 2.0 + v * 2.2
+        s = 2.0 + v * 1.8
         body = (
-            "0%{opacity:0;transform:translateY(-36px)}"
-            f"{_pct(s)}%{{opacity:0;transform:translateY(-36px)}}"
-            f"{_pct(s + 2.5)}%{{opacity:1;transform:translateY(3px)}}"
-            f"{_pct(s + 4.2)}%{{opacity:1;transform:translateY(0)}}"
-            "86%{opacity:1;transform:translateY(0)}"
-            "88.8%{opacity:0;transform:translateY(-36px)}"
-            "100%{opacity:0;transform:translateY(-36px)}"
+            "0%{opacity:0;transform:translateY(-14px)}"
+            f"{_pct(s)}%{{opacity:0;transform:translateY(-14px)}}"
+            f"{_pct(s + 3.5)}%{{opacity:1;transform:translateY(2px)}}"
+            f"{_pct(s + 6)}%{{opacity:1;transform:translateY(0)}}"
+            "84%{opacity:1;transform:translateY(0)}"
+            "90%{opacity:0;transform:translateY(-14px)}"
+            "100%{opacity:0;transform:translateY(-14px)}"
         )
         parts.append(f"@keyframes drop{v}{{{body}}}")
-        parts.append(f".an-drop{v}{{animation:drop{v} var(--d,12s) ease-out infinite}}")
-    # spark variants 0..11 (name pixels: scatter -> assemble)
+        parts.append(f".an-drop{v}{{animation:drop{v} var(--d,12s) ease-in-out infinite}}")
+    # spark variants 0..11 (name pixels: scatter -> assemble, landing
+    # dark and gradually brightening so letters stay ambiguous longer)
     for v in range(12):
         s = v * 1.8
-        body = "0%{opacity:0;transform:translate(var(--ax),var(--ay)) scale(.3)}"
+        body = "0%{opacity:0;fill:#3a0609;transform:translate(var(--ax),var(--ay)) scale(.3)}"
         if s > 0:
-            body += f"{_pct(s)}%{{opacity:0;transform:translate(var(--ax),var(--ay)) scale(.3)}}"
+            body += f"{_pct(s)}%{{opacity:0;fill:#3a0609;transform:translate(var(--ax),var(--ay)) scale(.3)}}"
         body += (
-            f"{_pct(s + 3.0)}%{{opacity:1;transform:translate(0,0) scale(1.06)}}"
-            f"{_pct(s + 4.5)}%{{opacity:1;transform:translate(0,0) scale(1)}}"
-            "86%{opacity:1;transform:translate(0,0) scale(1)}"
-            "88.8%{opacity:0;transform:translate(var(--ax),var(--ay)) scale(.3)}"
-            "100%{opacity:0;transform:translate(var(--ax),var(--ay)) scale(.3)}"
+            f"{_pct(s + 4)}%{{opacity:1;fill:var(--fc);transform:translate(0,0) scale(1.05)}}"
+            f"{_pct(s + 7)}%{{opacity:1;fill:var(--fc);transform:translate(0,0) scale(1)}}"
+            "84%{opacity:1;fill:var(--fc);transform:translate(0,0) scale(1)}"
+            "90%{opacity:0;fill:var(--fc);transform:translate(var(--ax),var(--ay)) scale(.3)}"
+            "100%{opacity:0;fill:#3a0609;transform:translate(var(--ax),var(--ay)) scale(.3)}"
         )
         parts.append(f"@keyframes spark{v}{{{body}}}")
-        parts.append(f".an-spark{v}{{animation:spark{v} var(--d,14s) ease-out infinite}}")
+        parts.append(f".an-spark{v}{{animation:spark{v} var(--d,14s) ease-in-out infinite}}")
     # field variants 0..11 (unlit grid pixels: dense pixel field that
     # assembles with the name, then fades away leaving clean letters)
     for v in range(12):
@@ -613,18 +628,19 @@ def _build_css():
         if s > 0:
             body += f"{_pct(s)}%{{opacity:0;transform:translate(var(--ax),var(--ay)) scale(.3)}}"
         body += (
-            f"{_pct(s + 3.0)}%{{opacity:1;transform:translate(0,0) scale(1.06)}}"
-            f"{_pct(s + 4.5)}%{{opacity:1;transform:translate(0,0) scale(1)}}"
-            "26%{opacity:1;transform:translate(0,0) scale(1)}"
-            "34%{opacity:0;transform:translate(0,0) scale(1)}"
+            f"{_pct(s + 3.0)}%{{opacity:1;transform:translate(0,0) scale(1.04)}}"
+            f"{_pct(s + 5.0)}%{{opacity:1;transform:translate(0,0) scale(1)}}"
+            "30%{opacity:1;transform:translate(0,0) scale(1)}"
+            "42%{opacity:0;transform:translate(0,0) scale(1)}"
             "100%{opacity:0;transform:translate(var(--ax),var(--ay)) scale(.3)}"
         )
         parts.append(f"@keyframes field{v}{{{body}}}")
-        parts.append(f".an-field{v}{{animation:field{v} var(--d,14s) ease-out infinite}}")
-    # flash variants 0..5 (name shine layer, per column band)
+        parts.append(f".an-field{v}{{animation:field{v} var(--d,14s) ease-in-out infinite}}")
+    # flash variants 0..5 (name shine layer, per column band; enters
+    # late, after pixel assembly, so letters solidify gradually)
     for v in range(6):
-        s = v * 2.6
-        off = 74.0 + v * 1.2
+        s = 38.0 + v * 2.6
+        off = 80.0 + v * 1.2
         body = "0%{opacity:0;fill:#ff5b55}"
         if s > 0:
             body += f"{_pct(s)}%{{opacity:0;fill:#ff5b55}}"
@@ -639,23 +655,37 @@ def _build_css():
             "100%{opacity:0;fill:#ff5b55}"
         )
         parts.append(f"@keyframes flash{v}{{{body}}}")
-        parts.append(f".an-flash{v}{{animation:flash{v} var(--d,14s) ease-out infinite}}")
+        parts.append(f".an-flash{v}{{animation:flash{v} var(--d,14s) ease-in-out infinite}}")
     # erase variants 0..7 (solid name pixels vanish column by column)
     for v in range(8):
         s = 10.7 + v * 1.7
         body = f"0%{{opacity:1}}{_pct(s)}%{{opacity:1}}{_pct(s + 1.8)}%{{opacity:0}}100%{{opacity:0}}"
         parts.append(f"@keyframes erase{v}{{{body}}}")
         parts.append(f".an-erase{v}{{animation:erase{v} var(--d,14s) ease-out infinite}}")
+    # fillprog variants 0..15 (git push blocks fill left-to-right smoothly)
+    for v in range(16):
+        s = v * 3.2
+        body = "0%{fill:#2a1212}"
+        if s > 0:
+            body += f"{_pct(s)}%{{fill:#2a1212}}"
+        body += (
+            f"{_pct(s + 5)}%{{fill:var(--fc)}}"
+            "84%{fill:var(--fc)}"
+            "90%{fill:#2a1212}"
+            "100%{fill:#2a1212}"
+        )
+        parts.append(f"@keyframes fillprog{v}{{{body}}}")
+        parts.append(f".an-fillprog{v}{{animation:fillprog{v} var(--d,12s) ease-in-out infinite}}")
     # about vertical line draw
     parts.append(
         "@keyframes draw{0%{stroke-dashoffset:180}16%{stroke-dashoffset:0}87%{stroke-dashoffset:0}89.6%{stroke-dashoffset:180}100%{stroke-dashoffset:180}}"
     )
-    parts.append(".an-draw{animation:draw var(--d,13s) ease-out infinite}")
+    parts.append(".an-draw{animation:draw var(--d,13s) ease-in-out infinite}")
     # star pulse
     parts.append(
         "@keyframes beat{0%{opacity:1}9.09%{opacity:.25}18.18%{opacity:1}27.27%{opacity:.25}36.36%{opacity:1}45.45%{opacity:.25}54.55%{opacity:1}63.64%{opacity:.25}72.73%{opacity:1}81.82%{opacity:.25}100%{opacity:1}}"
     )
-    parts.append(".an-beat{animation:beat var(--d,11s) ease-out infinite}")
+    parts.append(".an-beat{animation:beat var(--d,11s) ease-in-out infinite}")
     pop_list = ",".join(f".an-pop{v}" for v in range(8))
     spark_list = ",".join(f".an-spark{v}" for v in range(12))
     field_list = ",".join(f".an-field{v}" for v in range(12))
@@ -740,12 +770,13 @@ def combined_banner(data):
     num_groups = max(1, (len(cells) + chunk - 1) // chunk)
     for gi in range(0, len(cells), chunk):
         group_idx = gi // chunk
-        variant = min(7, group_idx * 8 // num_groups)
+        # Random-order soft fades: image emerges gradually, no readable wave.
+        variant = (group_idx * 7) % 8
         rects = "".join(
             f'<rect x="{x:.1f}" y="{y:.1f}" width="{cell_w - 0.7:.1f}" height="{cell_h - 0.7:.1f}" rx="1" fill="{fill}"/>'
             for x, y, fill in cells[gi:gi + chunk]
         )
-        face_parts.append(W("fade", variant, 14, rects))
+        face_parts.append(W("soft", variant, 14, rects))
     avatar_svg = "".join(face_parts)
 
     # --- name: pixel assembly (erase + spark scatter-assemble + flash) ---
@@ -781,10 +812,10 @@ def combined_banner(data):
             flash_rects.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{cell}" height="{cell}" rx="2.15" fill="#e2130f"/>')
             shade = spark_shades[(ci * 13 + r * 7) % len(spark_shades)]
             dx, dy = _scatter_offset(ci, r, y)
-            variant = (ci * 7 + r * 11) % 12
+            variant = (ci * 37 + r * 17) % 12
             spark_parts.append(
                 f'<rect x="{x:.1f}" y="{y:.1f}" width="{cell}" height="{cell}" rx="2.15" fill="{shade}" '
-                f'{_cls("spark", variant, 14, f"--ax:{dx}px;--ay:{dy}px;")}/>'
+                f'{_cls("spark", variant, 14, f"--ax:{dx}px;--ay:{dy}px;--fc:{shade};")}/>'
             )
         if erase_rects:
             # No solid underlay: name must visibly form pixel-by-pixel
@@ -1041,7 +1072,8 @@ def combined_footer(data):
     for i in range(32):
         fill = "#ff6b6b" if i >= 26 else "#e61c24"
         parts.append(
-            f'<rect x="{28 + i * 17}" y="96" width="14" height="12" rx="2" fill="{fill}" {_cls("pop", min(7, 2 + i // 5), 12)}/>'
+            f'<rect x="{28 + i * 17}" y="96" width="14" height="12" rx="2" fill="#2a1212" '
+            f'{_cls("fillprog", min(15, i // 2), 12, f"--fc:{fill};")}/>'
         )
     parts.append(
         W("fade", 7, 12, '<text x="852" y="106" text-anchor="end" font-family="ui-monospace, monospace" font-size="12" fill="#ff3b3b">Everything up-to-date</text>')
