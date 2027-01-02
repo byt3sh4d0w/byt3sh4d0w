@@ -663,8 +663,8 @@ def _build_css():
         parts.append(f"@keyframes erase{v}{{{body}}}")
         parts.append(f".an-erase{v}{{animation:erase{v} var(--d,14s) ease-out infinite}}")
     # fillprog variants 0..15 (git push blocks fill left-to-right smoothly)
-    for v in range(16):
-        s = v * 3.2
+    for v in range(20):
+        s = v * 2.6
         body = "0%{fill:#2a1212}"
         if s > 0:
             body += f"{_pct(s)}%{{fill:#2a1212}}"
@@ -967,7 +967,7 @@ def combined_streak(data):
         "THIRD_QUARTILE": "#d61e25",
         "FOURTH_QUARTILE": "#ff6b6b",
     }
-    parts = [W("fade", 1, 14, _section_header("streak"))]
+    parts = [W("fade", 1, 14, _section_header("streak", f"{total} contributions in the last year"))]
     months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
     parts.append(
         W(
@@ -975,9 +975,19 @@ def combined_streak(data):
             1,
             14,
             "".join(
-                f'<text x="{82 + i * 47}" y="64" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">{m}</text>'
+                f'<text x="{80 + i * 39}" y="64" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">{m}</text>'
                 for i, m in enumerate(months)
             ),
+        )
+    )
+    parts.append(
+        W(
+            "fade",
+            1,
+            14,
+            '<text x="32" y="98" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">Mon</text>'
+            '<text x="32" y="116" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">Wed</text>'
+            '<text x="32" y="134" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">Fri</text>',
         )
     )
     show_weeks = weeks[-52:] if weeks else [{}] * 52
@@ -987,27 +997,174 @@ def combined_streak(data):
             color = "#1b0d0d"
             if d_idx < len(days):
                 color = level_colors.get(days[d_idx].get("contributionLevel", "NONE"), "#1b0d0d")
-            x = 76 + w_idx * 11
-            y = 76 + d_idx * 11
+            x = 76 + w_idx * 9
+            y = 76 + d_idx * 9
             parts.append(
-                f'<rect x="{x}" y="{y}" width="9" height="9" rx="2" fill="{color}" {_cls("pop", min(7, 1 + w_idx // 7), 14)}/>'
+                f'<rect x="{x}" y="{y}" width="8" height="8" rx="2" fill="{color}" {_cls("pop", min(7, 1 + w_idx // 7), 14)}/>'
             )
     current = data.get("current_streak") or 0
     longest = data.get("longest_streak") or 0
     cur_rng, long_rng = streak_ranges(data)
-    stats_text = (
-        f'<text x="676" y="96" font-family="ui-monospace, monospace" font-size="20" font-weight="700" fill="#ff2a2a">{total}</text>'
-        f'<text x="676" y="114" font-family="ui-monospace, monospace" font-size="11" fill="#a39393">in the last year</text>'
-        f'<text x="676" y="146" font-family="ui-monospace, monospace" font-size="15" font-weight="700" fill="#fff">{current} days</text>'
-        f'<text x="676" y="162" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">current streak</text>'
-        + (f'<text x="676" y="178" font-family="ui-monospace, monospace" font-size="11" fill="#736666">{esc(cur_rng)}</text>' if cur_rng else "")
-        + f'<text x="676" y="204" font-family="ui-monospace, monospace" font-size="15" font-weight="700" fill="#fff">{longest} days</text>'
-        f'<text x="676" y="220" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">longest streak</text>'
-        + (f'<text x="676" y="236" font-family="ui-monospace, monospace" font-size="11" fill="#736666">{esc(long_rng)}</text>' if long_rng else "")
+    flame_path = fetch_icon_path("flame")
+    if flame_path:
+        flame_svg = f'<g transform="translate(601,36) scale(0.95)"><path d="{flame_path}" fill="#ff5b55"/></g>'
+    else:
+        flame_svg = '<path d="M612 34C620 44 624 52 620 60C617 66 609 68 604 64C599 60 600 52 604 46C606 50 608 52 610 52C609 46 610 40 612 34Z" fill="#ff5b55"/>'
+    card = (
+        '<line x1="672" y1="64" x2="672" y2="196" stroke="#2e1515" stroke-width="2"/>'
+        '<circle cx="612" cy="108" r="50" fill="none" stroke="#2e1515" stroke-width="10"/>'
+        '<circle cx="612" cy="108" r="50" fill="none" stroke="#e61c24" stroke-width="10"/>'
+        + flame_svg
+        + f'<text x="612" y="119" text-anchor="middle" font-family="ui-monospace, monospace" font-size="26" font-weight="700" fill="#ffffff">{current}</text>'
+        + '<text x="612" y="182" text-anchor="middle" font-family="ui-monospace, monospace" font-size="15" font-weight="700" fill="#ff2a2a">Current Streak</text>'
+        + (f'<text x="612" y="202" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">{esc(cur_rng)}</text>' if cur_rng else "")
+        + f'<text x="758" y="119" text-anchor="middle" font-family="ui-monospace, monospace" font-size="26" font-weight="700" fill="#ffffff">{longest}</text>'
+        + '<text x="758" y="182" text-anchor="middle" font-family="ui-monospace, monospace" font-size="15" font-weight="700" fill="#e5e7eb">Longest Streak</text>'
+        + (f'<text x="758" y="202" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">{esc(long_rng)}</text>' if long_rng else "")
     )
-    parts.append(W("fade", 7, 14, stats_text))
+    parts.append(W("fade", 7, 14, card))
     return "".join(parts), 248
 
+
+def combined_3d(data):
+    cal = data.get("calendar") or {}
+    weeks = (cal.get("weeks") or [])[-52:]
+    total = cal.get("total", 0)
+    # level -> (top, left, right) red shades: very dark -> very light red
+    cube_colors = [
+        ("#2a1215", "#1c0a0d", "#230b10"),
+        ("#5e1114", "#420b0e", "#4f0d11"),
+        ("#9c161b", "#6e0f13", "#851218"),
+        ("#e2130f", "#a30f16", "#c1131a"),
+        ("#ff7469", "#e2130f", "#f43a31"),
+    ]
+    level_idx = {"NONE": 0, "FIRST_QUARTILE": 1, "SECOND_QUARTILE": 2, "THIRD_QUARTILE": 3, "FOURTH_QUARTILE": 4}
+
+    def level_of(day):
+        if not day:
+            return 0, 0
+        count = int(day.get("contributionCount", 0))
+        if "contributionLevel" in day:
+            return level_idx.get(day.get("contributionLevel", "NONE"), 0), count
+        if count == 0:
+            return 0, count
+        if count <= 2:
+            return 1, count
+        if count <= 5:
+            return 2, count
+        if count <= 9:
+            return 3, count
+        return 4, count
+
+    def cube_height(level, count):
+        if level == 0:
+            return 3
+        return min(26, 5 + count * 2)
+
+    ox, oy = 320, 74
+    parts = [W("fade", 1, 12, _section_header("3d contributions", "isometric · last year", sub_x=204))]
+    # back-to-front order (by w+d) so front cubes overlap correctly
+    for s in range(58):
+        for w_idx in range(max(0, s - 6), min(51, s) + 1):
+            d_idx = s - w_idx
+            if d_idx < 0 or d_idx > 6:
+                continue
+            day = None
+            if w_idx < len(weeks):
+                days = weeks[w_idx].get("contributionDays", [])
+                if d_idx < len(days):
+                    day = days[d_idx]
+            level, count = level_of(day)
+            top_c, left_c, right_c = cube_colors[level]
+            cx = ox + (w_idx - d_idx) * 10
+            cy = oy + (w_idx + d_idx) * 5
+            hgt = cube_height(level, count)
+            yt = cy - hgt
+            cube = (
+                f'<polygon points="{cx-10},{yt} {cx},{yt+5} {cx},{yt+5+hgt} {cx-10},{yt+hgt}" fill="{left_c}"/>'
+                f'<polygon points="{cx},{yt+5} {cx+10},{yt} {cx+10},{yt+hgt} {cx},{yt+5+hgt}" fill="{right_c}"/>'
+                f'<polygon points="{cx},{yt-5} {cx+10},{yt} {cx},{yt+5} {cx-10},{yt}" fill="{top_c}" stroke="#0d0808" stroke-width="0.6"/>'
+            )
+            parts.append(W("pop", min(7, 1 + w_idx // 8), 14, cube))
+
+    # --- donut chart (languages, red shades) bottom-left ---
+    langs = data.get("langs") or []
+    donut_colors = ["#e2130f", "#ff7469", "#9b0c10", "#56090d", "#ff8a80"]
+    dcx, dcy, dr = 92, 318, 36
+    circ = 2 * 3.14159 * dr
+    donut = [f'<circle cx="{dcx}" cy="{dcy}" r="{dr}" fill="none" stroke="#241414" stroke-width="24"/>']
+    offset = 0.0
+    total_pct = sum(p for _, p in langs) or 1
+    for i, (name, pct) in enumerate(langs):
+        seg = circ * pct / total_pct
+        color = donut_colors[i % len(donut_colors)]
+        donut.append(
+            f'<circle cx="{dcx}" cy="{dcy}" r="{dr}" fill="none" stroke="{color}" stroke-width="24" '
+            f'stroke-dasharray="{max(seg - 1.5, 0.1):.1f} {circ:.1f}" stroke-dashoffset="{-offset:.1f}" '
+            f'transform="rotate(-90 {dcx} {dcy})"/>'
+        )
+        offset += seg
+    legend = []
+    for i, (name, pct) in enumerate(langs):
+        color = donut_colors[i % len(donut_colors)]
+        legend.append(
+            f'<rect x="150" y="{286 + i * 24}" width="10" height="10" rx="2" fill="{color}" {_cls("pop", min(7, 2 + i), 12)}/>'
+            f'<text x="166" y="{295 + i * 24}" font-family="ui-monospace, monospace" font-size="12" fill="#e5e7eb" {_cls("fade", min(7, 2 + i), 12)}>{esc(name)}</text>'
+            f'<text x="296" y="{295 + i * 24}" text-anchor="end" font-family="ui-monospace, monospace" font-size="12" fill="#a39393" {_cls("fade", min(7, 2 + i), 12)}>{pct}%</text>'
+        )
+    parts.append(W("fade", 6, 12, "".join(donut)))
+    parts.extend(legend)
+
+    # --- radar chart (top-right) ---
+    import math as _math
+
+    rcx, rcy, rr = 692, 118, 74
+    radar_values = [
+        ("Commit", data.get("commits_total") or 0),
+        ("Issue", data.get("issues") or 0),
+        ("PullReq", data.get("prs") or 0),
+        ("Review", 0),
+        ("Repo", data.get("repos_count") or 0),
+    ]
+    vmax = max(v for _, v in radar_values) or 1
+    denom = _math.log10(max(vmax, 10) + 1)
+
+    def rpoint(angle_deg, radius):
+        a = _math.radians(angle_deg)
+        return (rcx + radius * _math.cos(a), rcy + radius * _math.sin(a))
+
+    angles = [-90, -18, 54, 126, 198]
+    radar = []
+    for frac in (0.25, 0.5, 0.75, 1.0):
+        pts = " ".join(f"{rpoint(a, rr * frac)[0]:.1f},{rpoint(a, rr * frac)[1]:.1f}" for a in angles)
+        radar.append(f'<polygon points="{pts}" fill="none" stroke="#3a1518" stroke-width="1" stroke-dasharray="3 4"/>')
+    for a in angles:
+        ex, ey = rpoint(a, rr)
+        radar.append(f'<line x1="{rcx}" y1="{rcy}" x2="{ex:.1f}" y2="{ey:.1f}" stroke="#3a1518" stroke-width="1"/>')
+    data_pts = []
+    for (label, val), a in zip(radar_values, angles):
+        frac_v = max(0.03, _math.log10(val + 1) / denom) if val > 0 else 0.03
+        px, py = rpoint(a, rr * frac_v)
+        data_pts.append(f"{px:.1f},{py:.1f}")
+    radar.append(
+        f'<polygon points="{" ".join(data_pts)}" fill="#e2130f" fill-opacity="0.45" stroke="#ff5b55" stroke-width="2"/>'
+    )
+    label_pos = [(692, 26), (784, 74), (750, 176), (634, 176), (600, 74)]
+    for (label, _v), (lx, ly) in zip(radar_values, label_pos):
+        radar.append(
+            f'<text x="{lx}" y="{ly}" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" fill="#a39393">{esc(label)}</text>'
+        )
+    parts.append(W("fade", 6, 12, "".join(radar)))
+
+    # --- bottom stats row ---
+    stats_row = (
+        f'<text x="36" y="414" font-family="ui-monospace, monospace" font-size="16" font-weight="700" fill="#ff2a2a">{total}</text>'
+        f'<text x="96" y="414" font-family="ui-monospace, monospace" font-size="13" fill="#a39393">contributions</text>'
+        f'<text x="240" y="414" font-family="ui-monospace, monospace" font-size="13" fill="#e5e7eb">★ {data.get("stars") or 0} stars</text>'
+        f'<text x="340" y="414" font-family="ui-monospace, monospace" font-size="13" fill="#e5e7eb">repos {data.get("repos_count") or 0}</text>'
+    )
+    parts.append(W("fade", 7, 12, stats_row))
+    return "".join(parts), 434
 
 def combined_projects(data):
     import textwrap
@@ -1069,11 +1226,11 @@ def combined_footer(data):
         f'<text x="28" y="82" font-family="ui-monospace, monospace" font-size="12" fill="#8b7373">Writing objects: 100% ({total_obj}/{total_obj}), done.</text>'
     )
     parts.append(W("fade", 2, 12, head))
-    for i in range(32):
-        fill = "#ff6b6b" if i >= 26 else "#e61c24"
+    for i in range(38):
+        fill = "#ff6b6b" if i >= 32 else "#e61c24"
         parts.append(
             f'<rect x="{28 + i * 17}" y="96" width="14" height="12" rx="2" fill="#2a1212" '
-            f'{_cls("fillprog", min(15, i // 2), 12, f"--fc:{fill};")}/>'
+            f'{_cls("fillprog", min(19, i // 2), 12, f"--fc:{fill};")}/>'
         )
     parts.append(
         W("fade", 7, 12, '<text x="852" y="106" text-anchor="end" font-family="ui-monospace, monospace" font-size="12" fill="#ff3b3b">Everything up-to-date</text>')
@@ -1090,6 +1247,7 @@ def build_combined_profile(data):
         combined_streak(data),
         combined_projects(data),
         combined_footer(data),
+        combined_3d(data),
     ]
     pad, gap = 14, 16
     total_h = pad * 2 + sum(h for _, h in sections) + gap * (len(sections) - 1)
