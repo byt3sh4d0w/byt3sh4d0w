@@ -590,6 +590,21 @@ def _build_css():
         )
         parts.append(f"@keyframes pop{v}{{{body}}}")
         parts.append(f".an-pop{v}{{animation:pop{v} var(--d,12s) ease-in-out infinite}}")
+    # rise variants 0..7 (3d buildings grow up from the ground plane)
+    for v in range(8):
+        s = v * 1.8
+        body = "0%{opacity:0;transform:translateY(12px) scaleY(.05)}"
+        if s > 0:
+            body += f"{_pct(s)}%{{opacity:0;transform:translateY(12px) scaleY(.05)}}"
+        body += (
+            f"{_pct(s + 3)}%{{opacity:1;transform:translateY(0) scaleY(1.06)}}"
+            f"{_pct(s + 5.5)}%{{opacity:1;transform:translateY(0) scaleY(1)}}"
+            "84%{opacity:1;transform:translateY(0) scaleY(1)}"
+            "90%{opacity:0;transform:translateY(12px) scaleY(.05)}"
+            "100%{opacity:0;transform:translateY(12px) scaleY(.05)}"
+        )
+        parts.append(f"@keyframes rise{v}{{{body}}}")
+        parts.append(f".an-rise{v}{{animation:rise{v} var(--d,14s) ease-in-out infinite}}")
     # drop variants 0..4 (stat bars ease down gently)
     for v in range(5):
         s = 2.0 + v * 1.8
@@ -690,6 +705,8 @@ def _build_css():
     spark_list = ",".join(f".an-spark{v}" for v in range(12))
     field_list = ",".join(f".an-field{v}" for v in range(12))
     parts.append(f"{pop_list},{spark_list},{field_list}{{transform-box:fill-box;transform-origin:center}}")
+    rise_list = ",".join(f".an-rise{v}" for v in range(8))
+    parts.append(f"{rise_list}{{transform-box:fill-box;transform-origin:center bottom}}")
     return "".join(parts)
 
 
@@ -975,7 +992,7 @@ def combined_streak(data):
             1,
             14,
             "".join(
-                f'<text x="{80 + i * 39}" y="64" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">{m}</text>'
+                f'<text x="{82 + i * 40}" y="68" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">{m}</text>'
                 for i, m in enumerate(months)
             ),
         )
@@ -985,9 +1002,9 @@ def combined_streak(data):
             "fade",
             1,
             14,
-            '<text x="32" y="98" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">Mon</text>'
-            '<text x="32" y="116" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">Wed</text>'
-            '<text x="32" y="134" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">Fri</text>',
+            '<text x="32" y="107" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">Mon</text>'
+            '<text x="32" y="141" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">Wed</text>'
+            '<text x="32" y="175" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">Fri</text>',
         )
     )
     show_weeks = weeks[-52:] if weeks else [{}] * 52
@@ -998,9 +1015,9 @@ def combined_streak(data):
             if d_idx < len(days):
                 color = level_colors.get(days[d_idx].get("contributionLevel", "NONE"), "#1b0d0d")
             x = 76 + w_idx * 9
-            y = 76 + d_idx * 9
+            y = 78 + d_idx * 17
             parts.append(
-                f'<rect x="{x}" y="{y}" width="8" height="8" rx="2" fill="{color}" {_cls("pop", min(7, 1 + w_idx // 7), 14)}/>'
+                f'<rect x="{x}" y="{y}" width="8" height="15" rx="2" fill="{color}" {_cls("pop", min(7, 1 + w_idx // 7), 14)}/>'
             )
     current = data.get("current_streak") or 0
     longest = data.get("longest_streak") or 0
@@ -1024,7 +1041,6 @@ def combined_streak(data):
     )
     parts.append(W("fade", 7, 14, card))
     return "".join(parts), 248
-
 
 def combined_3d(data):
     cal = data.get("calendar") or {}
@@ -1059,7 +1075,7 @@ def combined_3d(data):
     def cube_height(level, count):
         if level == 0:
             return 3
-        return min(26, 5 + count * 2)
+        return min(44, int(6 + count * 3.2))
 
     ox, oy = 320, 74
     parts = [W("fade", 1, 12, _section_header("3d contributions", "isometric · last year", sub_x=204))]
@@ -1085,7 +1101,10 @@ def combined_3d(data):
                 f'<polygon points="{cx},{yt+5} {cx+10},{yt} {cx+10},{yt+hgt} {cx},{yt+5+hgt}" fill="{right_c}"/>'
                 f'<polygon points="{cx},{yt-5} {cx+10},{yt} {cx},{yt+5} {cx-10},{yt}" fill="{top_c}" stroke="#0d0808" stroke-width="0.6"/>'
             )
-            parts.append(W("pop", min(7, 1 + w_idx // 8), 14, cube))
+            if level == 0:
+                parts.append(W("fade", min(7, 1 + w_idx // 8), 14, cube))
+            else:
+                parts.append(W("rise", min(7, 1 + w_idx // 8), 14, cube))
 
     # --- donut chart (languages, red shades) bottom-left ---
     langs = data.get("langs") or []
