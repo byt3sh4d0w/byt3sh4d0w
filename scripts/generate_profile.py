@@ -524,69 +524,157 @@ def build_footer_push(data):
 
 # ---------------------------------------------------------------------------
 # Combined single-file animated profile (assets/profile.svg)
-# Smooth sequential animation (v3): ONE master 18s SMIL timeline. Sections
-# appear one after another with slow overlapping ease-in-out fades/rises
-# (small staggers, so the sequencing is gentle rather than jumpy), hold,
-# then everything fades out together and loops. The header name uses
-# pixel assembly: every letter pixel starts at a scattered offset,
-# fades in and flies into place, assembling the name.
+# Animation rebuilt to match the reference video (GitSkins red-look):
+#  * Every section runs its OWN CSS loop inside the SVG (11-14s), like the
+#    original section images, so sections never sync up / reset together.
+#  * Entrance staggering is encoded in keyframe variants (waves), not
+#    animation-delay, so elements load in sequence on EVERY loop:
+#    hidden -> fade/pop in during their wave -> hold -> fade out at ~86%.
+#  * Header name = pixel assembly: 3 layers. Solid pixels erase
+#    column-by-column, spark pixels load in random waves from scattered
+#    offsets and assemble the letters, flash pixels shine in per column
+#    and switch off late in the loop.
+#  * Profile image = avatar pixelated into tiny red squares, fading in.
 # ---------------------------------------------------------------------------
 
-MASTER = 18.0
-EXIT_START, EXIT_END = 0.94, 0.985
-_SPLINE_EASE = "0.42 0 0.58 1"
-_SPLINE_LIN = "0 0 1 1"
+
+def _pct(x):
+    s = f"{x:.2f}".rstrip("0").rstrip(".")
+    return s if s else "0"
 
 
-def _times(start, end):
-    """keyTimes for a 6-point window: hold-off, enter, hold, exit, blank."""
-    if start <= 0.001:
-        return None
-    return (0.0, start, end, EXIT_START, EXIT_END, 1.0)
-
-
-def _anim_pair(start, end, rise=12):
-    """Opacity + translateY SMIL animations for entering at start..end (master loop)."""
-    if start <= 0.001:
-        kt = f"0;{EXIT_START:.3f};{EXIT_END:.3f};1"
-        return (
-            f'<animate attributeName="opacity" values="1;1;0;0" keyTimes="{kt}" calcMode="spline" '
-            f'keySplines="{_SPLINE_LIN};{_SPLINE_EASE};{_SPLINE_LIN}" dur="{MASTER}s" repeatCount="indefinite"/>'
-            f'<animateTransform attributeName="transform" type="translate" additive="sum" '
-            f'values="0 0;0 0;0 {-rise // 2};0 {-rise // 2}" keyTimes="{kt}" calcMode="spline" '
-            f'keySplines="{_SPLINE_LIN};{_SPLINE_EASE};{_SPLINE_LIN}" dur="{MASTER}s" repeatCount="indefinite"/>'
+def _build_css():
+    parts = [
+        "text{white-space:pre;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace}"
+    ]
+    # fade variants 0..7 (entrance wave starts at v*2.2%)
+    for v in range(8):
+        s = v * 2.2
+        body = f"0%{{opacity:0;transform:translateY(6px)}}"
+        if s > 0:
+            body += f"{_pct(s)}%{{opacity:0;transform:translateY(6px)}}"
+        body += (
+            f"{_pct(s + 3.8)}%{{opacity:1;transform:translateY(0)}}"
+            "86%{opacity:1;transform:translateY(0)}"
+            "88.8%{opacity:0;transform:translateY(6px)}"
+            "100%{opacity:0;transform:translateY(6px)}"
         )
-    kt = f"0;{start:.3f};{end:.3f};{EXIT_START:.3f};{EXIT_END:.3f};1"
-    spl = f"{_SPLINE_LIN};{_SPLINE_EASE};{_SPLINE_LIN};{_SPLINE_EASE};{_SPLINE_LIN}"
-    return (
-        f'<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="{kt}" calcMode="spline" '
-        f'keySplines="{spl}" dur="{MASTER}s" repeatCount="indefinite"/>'
-        f'<animateTransform attributeName="transform" type="translate" additive="sum" '
-        f'values="0 {rise};0 {rise};0 0;0 0;0 {-rise // 2};0 {-rise // 2}" keyTimes="{kt}" calcMode="spline" '
-        f'keySplines="{spl}" dur="{MASTER}s" repeatCount="indefinite"/>'
-    )
-
-
-def _fade_only(start, end):
-    """Opacity-only SMIL animation (for individual cells/bars)."""
-    if start <= 0.001:
-        return (
-            f'<animate attributeName="opacity" values="1;1;0;0" '
-            f'keyTimes="0;{EXIT_START:.3f};{EXIT_END:.3f};1" calcMode="spline" '
-            f'keySplines="{_SPLINE_LIN};{_SPLINE_EASE};{_SPLINE_LIN}" dur="{MASTER}s" repeatCount="indefinite"/>'
+        parts.append(f"@keyframes fade{v}{{{body}}}")
+        parts.append(f".an-fade{v}{{animation:fade{v} var(--d,12s) ease-out infinite}}")
+    # pop variants 0..7 (soft scale in/out)
+    for v in range(8):
+        s = v * 2.2
+        body = "0%{opacity:0;transform:scale(.5)}"
+        if s > 0:
+            body += f"{_pct(s)}%{{opacity:0;transform:scale(.5)}}"
+        body += (
+            f"{_pct(s + 2.3)}%{{opacity:1;transform:scale(1.06)}}"
+            f"{_pct(s + 3.8)}%{{opacity:1;transform:scale(1)}}"
+            "86%{opacity:1;transform:scale(1)}"
+            "88.8%{opacity:0;transform:scale(.5)}"
+            "100%{opacity:0;transform:scale(.5)}"
         )
-    kt = f"0;{start:.3f};{end:.3f};{EXIT_START:.3f};{EXIT_END:.3f};1"
-    spl = f"{_SPLINE_LIN};{_SPLINE_EASE};{_SPLINE_LIN};{_SPLINE_EASE};{_SPLINE_LIN}"
-    return (
-        f'<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="{kt}" calcMode="spline" '
-        f'keySplines="{spl}" dur="{MASTER}s" repeatCount="indefinite"/>'
+        parts.append(f"@keyframes pop{v}{{{body}}}")
+        parts.append(f".an-pop{v}{{animation:pop{v} var(--d,12s) ease-out infinite}}")
+    # drop variants 0..4 (stat bars fall in)
+    for v in range(5):
+        s = 2.0 + v * 2.2
+        body = (
+            "0%{opacity:0;transform:translateY(-36px)}"
+            f"{_pct(s)}%{{opacity:0;transform:translateY(-36px)}}"
+            f"{_pct(s + 2.5)}%{{opacity:1;transform:translateY(3px)}}"
+            f"{_pct(s + 4.2)}%{{opacity:1;transform:translateY(0)}}"
+            "86%{opacity:1;transform:translateY(0)}"
+            "88.8%{opacity:0;transform:translateY(-36px)}"
+            "100%{opacity:0;transform:translateY(-36px)}"
+        )
+        parts.append(f"@keyframes drop{v}{{{body}}}")
+        parts.append(f".an-drop{v}{{animation:drop{v} var(--d,12s) ease-out infinite}}")
+    # spark variants 0..11 (name pixels: scatter -> assemble)
+    for v in range(12):
+        s = v * 1.8
+        body = "0%{opacity:0;transform:translate(var(--ax),var(--ay)) scale(.3)}"
+        if s > 0:
+            body += f"{_pct(s)}%{{opacity:0;transform:translate(var(--ax),var(--ay)) scale(.3)}}"
+        body += (
+            f"{_pct(s + 3.0)}%{{opacity:1;transform:translate(0,0) scale(1.06)}}"
+            f"{_pct(s + 4.5)}%{{opacity:1;transform:translate(0,0) scale(1)}}"
+            "86%{opacity:1;transform:translate(0,0) scale(1)}"
+            "88.8%{opacity:0;transform:translate(var(--ax),var(--ay)) scale(.3)}"
+            "100%{opacity:0;transform:translate(var(--ax),var(--ay)) scale(.3)}"
+        )
+        parts.append(f"@keyframes spark{v}{{{body}}}")
+        parts.append(f".an-spark{v}{{animation:spark{v} var(--d,14s) ease-out infinite}}")
+    # field variants 0..11 (unlit grid pixels: dense pixel field that
+    # assembles with the name, then fades away leaving clean letters)
+    for v in range(12):
+        s = v * 1.8
+        body = "0%{opacity:0;transform:translate(var(--ax),var(--ay)) scale(.3)}"
+        if s > 0:
+            body += f"{_pct(s)}%{{opacity:0;transform:translate(var(--ax),var(--ay)) scale(.3)}}"
+        body += (
+            f"{_pct(s + 3.0)}%{{opacity:1;transform:translate(0,0) scale(1.06)}}"
+            f"{_pct(s + 4.5)}%{{opacity:1;transform:translate(0,0) scale(1)}}"
+            "26%{opacity:1;transform:translate(0,0) scale(1)}"
+            "34%{opacity:0;transform:translate(0,0) scale(1)}"
+            "100%{opacity:0;transform:translate(var(--ax),var(--ay)) scale(.3)}"
+        )
+        parts.append(f"@keyframes field{v}{{{body}}}")
+        parts.append(f".an-field{v}{{animation:field{v} var(--d,14s) ease-out infinite}}")
+    # flash variants 0..5 (name shine layer, per column band)
+    for v in range(6):
+        s = v * 2.6
+        off = 74.0 + v * 1.2
+        body = "0%{opacity:0;fill:#ff5b55}"
+        if s > 0:
+            body += f"{_pct(s)}%{{opacity:0;fill:#ff5b55}}"
+        body += (
+            f"{_pct(s + 1.43)}%{{opacity:1;fill:#ff5b55}}"
+            f"{_pct(s + 4.64)}%{{fill:#e2130f}}"
+            f"{_pct(s + 15.71)}%{{fill:#e2130f}}"
+            f"{_pct(s + 16.79)}%{{fill:#ff7469}}"
+            f"{_pct(s + 19.64)}%{{fill:#e2130f}}"
+            f"{_pct(off)}%{{opacity:1;fill:#e2130f}}"
+            f"{_pct(off + 2.15)}%{{opacity:0;fill:#e2130f}}"
+            "100%{opacity:0;fill:#ff5b55}"
+        )
+        parts.append(f"@keyframes flash{v}{{{body}}}")
+        parts.append(f".an-flash{v}{{animation:flash{v} var(--d,14s) ease-out infinite}}")
+    # erase variants 0..7 (solid name pixels vanish column by column)
+    for v in range(8):
+        s = 10.7 + v * 1.7
+        body = f"0%{{opacity:1}}{_pct(s)}%{{opacity:1}}{_pct(s + 1.8)}%{{opacity:0}}100%{{opacity:0}}"
+        parts.append(f"@keyframes erase{v}{{{body}}}")
+        parts.append(f".an-erase{v}{{animation:erase{v} var(--d,14s) ease-out infinite}}")
+    # about vertical line draw
+    parts.append(
+        "@keyframes draw{0%{stroke-dashoffset:180}16%{stroke-dashoffset:0}87%{stroke-dashoffset:0}89.6%{stroke-dashoffset:180}100%{stroke-dashoffset:180}}"
     )
+    parts.append(".an-draw{animation:draw var(--d,13s) ease-out infinite}")
+    # star pulse
+    parts.append(
+        "@keyframes beat{0%{opacity:1}9.09%{opacity:.25}18.18%{opacity:1}27.27%{opacity:.25}36.36%{opacity:1}45.45%{opacity:.25}54.55%{opacity:1}63.64%{opacity:.25}72.73%{opacity:1}81.82%{opacity:.25}100%{opacity:1}}"
+    )
+    parts.append(".an-beat{animation:beat var(--d,11s) ease-out infinite}")
+    pop_list = ",".join(f".an-pop{v}" for v in range(8))
+    spark_list = ",".join(f".an-spark{v}" for v in range(12))
+    field_list = ",".join(f".an-field{v}" for v in range(12))
+    parts.append(f"{pop_list},{spark_list},{field_list}{{transform-box:fill-box;transform-origin:center}}")
+    return "".join(parts)
 
 
-def G(start, end, content, rise=12):
-    """Wrap content in a group that smoothly fades/rises in during start..end."""
-    base = "1" if start <= 0.001 else "0"
-    return f'<g opacity="{base}">{_anim_pair(start, end, rise)}{content}</g>'
+COMBINED_CSS = _build_css()
+
+
+def _cls(kind, variant, dur, extra=""):
+    style = f"--d:{dur}s;"
+    if extra:
+        style += extra
+    return f'class="an-{kind}{variant}" style="{style}"'
+
+
+def W(kind, variant, dur, content, extra=""):
+    return f'<g {_cls(kind, variant, dur, extra)}>{content}</g>'
 
 
 def _section_header(title, sub="", sub_x=112):
@@ -603,17 +691,16 @@ def _section_header(title, sub="", sub_x=112):
 
 
 def _scatter_offset(ci, row, y):
-    """Deterministic scattered start offset for a name pixel (particle assembly)."""
     n = ci * 73 + row * 131 + 7
-    dx = ((n * 37) % 121) - 60
-    dy = ((n * 53) % 91) - 45 - 10
+    dx = ((n * 37) % 77) - 38
+    dy = ((n * 53) % 49) - 30
     if y + dy < 8:
         dy = 8 - y
     return dx, dy
 
 
 def combined_banner(data):
-    # --- profile image: avatar pixelated into tiny squares, assembling in ---
+    # --- profile image: avatar pixelated into tiny squares ---
     cols, rows_n = 39, 25
     zx, zy, zw, zh = 36, 36, 216, 140
     cell_w, cell_h = zw / cols, zh / rows_n
@@ -650,17 +737,18 @@ def combined_banner(data):
                     cells.append((zx + c * cell_w, zy + r * cell_h, rng.choice(palette)))
     face_parts = []
     chunk = 10
+    num_groups = max(1, (len(cells) + chunk - 1) // chunk)
     for gi in range(0, len(cells), chunk):
         group_idx = gi // chunk
+        variant = min(7, group_idx * 8 // num_groups)
         rects = "".join(
             f'<rect x="{x:.1f}" y="{y:.1f}" width="{cell_w - 0.7:.1f}" height="{cell_h - 0.7:.1f}" rx="1" fill="{fill}"/>'
             for x, y, fill in cells[gi:gi + chunk]
         )
-        s = 0.008 + group_idx * 0.0012
-        face_parts.append(G(s, s + 0.035, rects, rise=10))
+        face_parts.append(W("fade", variant, 14, rects))
     avatar_svg = "".join(face_parts)
 
-    # --- name: pixel assembly (particles fly in and assemble the letters) ---
+    # --- name: pixel assembly (erase + spark scatter-assemble + flash) ---
     glyph_cols = []
     for ch in DISPLAY_NAME.upper():
         glyph = PIXEL_FONT_5X7.get(ch, ["00000"] * 7)
@@ -671,38 +759,44 @@ def combined_banner(data):
     cell, pitch = 15.8, 17.93
     start_x, start_y = 300, 54
     spark_shades = ["#ff5b55", "#e2130f", "#9b0c10", "#56090d", "#e2130f", "#b00e10", "#ff7469"]
-    pixel_parts = []
+    erase_parts, spark_parts, flash_parts = [], [], []
+    field_shades = ["#56090d", "#3a0609", "#9b0c10", "#2a0508", "#4a0a0d"]
+    ncols = len(glyph_cols)
     for ci, column in enumerate(glyph_cols):
         x = start_x + ci * pitch
+        erase_rects, flash_rects = [], []
         for r, lit in enumerate(column):
             if not lit:
+                y0 = start_y + r * pitch
+                dx0, dy0 = _scatter_offset(ci, r, y0)
+                fvariant = (ci * 11 + r * 7) % 12
+                fshade = field_shades[(ci * 7 + r * 13) % len(field_shades)]
+                spark_parts.append(
+                    f'<rect x="{x:.1f}" y="{y0:.1f}" width="{cell}" height="{cell}" rx="2.15" fill="{fshade}" '
+                    f'{_cls("field", fvariant, 14, f"--ax:{dx0}px;--ay:{dy0}px;")}/>'
+                )
                 continue
             y = start_y + r * pitch
-            dx, dy = _scatter_offset(ci, r, y)
-            s = 0.004 + (ci * 0.6 + r) * 0.0025
-            e = s + 0.045
+            erase_rects.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{cell}" height="{cell}" rx="2.15" fill="#e2130f"/>')
+            flash_rects.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{cell}" height="{cell}" rx="2.15" fill="#e2130f"/>')
             shade = spark_shades[(ci * 13 + r * 7) % len(spark_shades)]
-            kt = f"0;{s:.3f};{e:.3f};{EXIT_START:.3f};{EXIT_END:.3f};1"
-            spl = f"{_SPLINE_LIN};{_SPLINE_EASE};{_SPLINE_LIN};{_SPLINE_EASE};{_SPLINE_LIN}"
-            move = (
-                f'<animateTransform attributeName="transform" type="translate" '
-                f'values="{dx} {dy};{dx} {dy};0 0;0 0;0 -6;0 -6" keyTimes="{kt}" calcMode="spline" '
-                f'keySplines="{spl}" dur="{MASTER}s" repeatCount="indefinite"/>'
+            dx, dy = _scatter_offset(ci, r, y)
+            variant = (ci * 7 + r * 11) % 12
+            spark_parts.append(
+                f'<rect x="{x:.1f}" y="{y:.1f}" width="{cell}" height="{cell}" rx="2.15" fill="{shade}" '
+                f'{_cls("spark", variant, 14, f"--ax:{dx}px;--ay:{dy}px;")}/>'
             )
-            fade = (
-                f'<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="{kt}" calcMode="spline" '
-                f'keySplines="{spl}" dur="{MASTER}s" repeatCount="indefinite"/>'
-            )
-            pixel_parts.append(
-                f'<rect x="{x:.1f}" y="{y:.1f}" width="{cell}" height="{cell}" rx="2.15" fill="{shade}" opacity="0">{move}{fade}</rect>'
-            )
-    name_svg = "".join(pixel_parts)
-    tagline_svg = G(
-        0.085,
-        0.115,
+        if erase_rects:
+            # No solid underlay: name must visibly form pixel-by-pixel
+            # from the spark layer instead of appearing pre-complete.
+            flash_parts.append(W("flash", min(5, ci * 6 // ncols), 14, "".join(flash_rects)))
+    name_svg = "".join(erase_parts + spark_parts + flash_parts)
+    tagline_svg = W(
+        "fade",
+        7,
+        14,
         f'<text x="{start_x}" y="226" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" '
         f'font-size="15" font-weight="700" fill="#f3f4f6">{esc(TAGLINE)}</text>',
-        rise=8,
     )
     return avatar_svg + name_svg + tagline_svg, 248
 
@@ -719,16 +813,10 @@ def combined_about(data):
         ("c9073d1", f"kept a {streak_days} day streak going", "today", False),
         ("8e51152", "init: Python developer", "since 2024", False),
     ]
-    base = 0.13
-    parts = [G(base, base + 0.035, _section_header("about", "git log --graph"))]
-    s_line, e_line = base + 0.01, base + 0.07
-    kt_line = f"0;{s_line:.3f};{e_line:.3f};{EXIT_START:.3f};{EXIT_END:.3f};1"
-    spl_line = f"{_SPLINE_LIN};{_SPLINE_EASE};{_SPLINE_LIN};{_SPLINE_EASE};{_SPLINE_LIN}"
+    parts = [W("fade", 0, 13, _section_header("about", "git log --graph"))]
     parts.append(
         f'<line x1="37" y1="80" x2="37" y2="238" stroke="#e61c24" stroke-width="2" opacity="0.7" '
-        f'stroke-dasharray="180" stroke-dashoffset="180">'
-        f'<animate attributeName="stroke-dashoffset" values="180;180;0;0;180;180" keyTimes="{kt_line}" '
-        f'calcMode="spline" keySplines="{spl_line}" dur="{MASTER}s" repeatCount="indefinite"/></line>'
+        f'stroke-dasharray="180" {_cls("draw", "", 13)}/>'
     )
     for i, (sha, msg, when, head) in enumerate(rows):
         y = 76 + i * 33
@@ -744,8 +832,7 @@ def combined_about(data):
             + f'<text x="132" y="{y+2}" font-family="ui-monospace, monospace" font-size="13" font-weight="600" fill="{stroke}">{esc(msg)}</text>'
             + f'<text x="848" y="{y+2}" text-anchor="end" font-family="ui-monospace, monospace" font-size="12" fill="#736666">{esc(when)}</text>'
         )
-        s = base + 0.015 + i * 0.014
-        parts.append(G(s, s + 0.04, line, rise=8))
+        parts.append(W("fade", 1 + i, 13, line))
     return "".join(parts), 262
 
 
@@ -764,8 +851,7 @@ ICON_SLUGS = {
 
 
 def combined_stack():
-    base = 0.26
-    parts = [G(base, base + 0.035, _section_header("stack", f"ls ~/stack | wc -l  {len(STACK_ITEMS)}"))]
+    parts = [W("fade", 1, 12, _section_header("stack", f"ls ~/stack | wc -l  {len(STACK_ITEMS)}"))]
     for i, (label, accent, badge) in enumerate(STACK_ITEMS):
         row, col = divmod(i, 8)
         x = 48 + col * 101
@@ -785,8 +871,7 @@ def combined_stack():
         label_svg = (
             f'<text x="{x+22}" y="{y+62}" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" fill="#e5e7eb">{esc(label)}</text>'
         )
-        s = base + 0.01 + i * 0.008
-        parts.append(G(s, s + 0.04, icon + label_svg, rise=10))
+        parts.append(W("fade", min(7, 2 + i * 6 // len(STACK_ITEMS)), 12, icon + label_svg))
     return "".join(parts), 190
 
 
@@ -801,34 +886,23 @@ def combined_stats(data):
     ]
     vmax = max(v for _, v in bars) or 1
     base_y = 196
-    base = 0.37
     header = (
         _section_header("stats", "log scale")
         + '<rect x="460" y="24" width="12" height="12" rx="2" fill="#ff2a2a"/>'
         + '<text x="480" y="35" font-family="ui-monospace, monospace" font-size="15" font-weight="700" fill="#fff">languages</text>'
     )
-    parts = [G(base, base + 0.035, header)]
+    parts = [W("fade", 1, 12, header)]
     for i, (label, val) in enumerate(bars):
         h = 6 if val <= 0 else max(12, int(12 + (math.log10(val + 1) / math.log10(vmax + 1)) * 104))
         x = 52 + i * 78
-        s = base + 0.015 + i * 0.012
-        e = s + 0.05
-        kt = f"0;{s:.3f};{e:.3f};{EXIT_START:.3f};{EXIT_END:.3f};1"
-        spl = f"{_SPLINE_LIN};{_SPLINE_EASE};{_SPLINE_LIN};{_SPLINE_EASE};{_SPLINE_LIN}"
-        grow_h = (
-            f'<animate attributeName="height" values="0;0;{h};{h};0;0" keyTimes="{kt}" calcMode="spline" '
-            f'keySplines="{spl}" dur="{MASTER}s" repeatCount="indefinite"/>'
-        )
-        grow_y = (
-            f'<animate attributeName="y" values="{base_y};{base_y};{base_y-h};{base_y-h};{base_y};{base_y}" keyTimes="{kt}" '
-            f'calcMode="spline" keySplines="{spl}" dur="{MASTER}s" repeatCount="indefinite"/>'
-        )
-        parts.append(f'<rect x="{x}" y="{base_y-h}" width="48" height="{h}" rx="3" fill="url(#combinedBarStripes)">{grow_h}{grow_y}</rect>')
         parts.append(
-            G(s + 0.02, e, f'<text x="{x+24}" y="{base_y-h-8}" text-anchor="middle" font-family="ui-monospace, monospace" font-size="14" font-weight="700" fill="#fff">{val}</text>', rise=6)
+            f'<rect x="{x}" y="{base_y-h}" width="48" height="{h}" rx="3" fill="url(#combinedBarStripes)" {_cls("drop", i, 12)}/>'
         )
         parts.append(
-            G(s + 0.03, e + 0.01, f'<text x="{x+24}" y="{base_y+20}" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" fill="#a39393">{label}</text>', rise=6)
+            W("fade", min(7, 2 + i), 12, f'<text x="{x+24}" y="{base_y-h-8}" text-anchor="middle" font-family="ui-monospace, monospace" font-size="14" font-weight="700" fill="#fff">{val}</text>')
+        )
+        parts.append(
+            W("fade", min(7, 2 + i), 12, f'<text x="{x+24}" y="{base_y+20}" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" fill="#a39393">{esc(label)}</text>')
         )
 
     expanded = []
@@ -838,16 +912,16 @@ def combined_stats(data):
     for i, c in enumerate(expanded):
         x = 460 + (i % 10) * 13
         y = 62 + (i // 10) * 13
-        s = base + 0.03 + i * 0.0006
-        parts.append(f'<rect x="{x}" y="{y}" width="11" height="11" rx="2" fill="{c}" opacity="0">{_fade_only(s, s + 0.03)}</rect>')
+        parts.append(
+            f'<rect x="{x}" y="{y}" width="11" height="11" rx="2" fill="{c}" {_cls("pop", min(7, 2 + i // 14), 12)}/>'
+        )
     for i, (name, pct) in enumerate(data["langs"]):
-        s = base + 0.095 + i * 0.008
         legend = (
             f'<rect x="612" y="{64+i*26}" width="10" height="10" rx="2" fill="{colors[i%len(colors)]}"/>'
             f'<text x="630" y="{74+i*26}" font-family="ui-monospace, monospace" font-size="13" fill="#e5e7eb">{esc(name)}</text>'
             f'<text x="845" y="{74+i*26}" text-anchor="end" font-family="ui-monospace, monospace" font-size="13" fill="#a39393">{pct}%</text>'
         )
-        parts.append(G(s, s + 0.035, legend, rise=6))
+        parts.append(W("fade", 7, 12, legend))
     return "".join(parts), 232
 
 
@@ -862,18 +936,17 @@ def combined_streak(data):
         "THIRD_QUARTILE": "#d61e25",
         "FOURTH_QUARTILE": "#ff6b6b",
     }
-    base = 0.52
-    parts = [G(base, base + 0.035, _section_header("streak"))]
+    parts = [W("fade", 1, 14, _section_header("streak"))]
     months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
     parts.append(
-        G(
-            base + 0.005,
-            base + 0.04,
+        W(
+            "fade",
+            1,
+            14,
             "".join(
                 f'<text x="{82 + i * 47}" y="64" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">{m}</text>'
                 for i, m in enumerate(months)
             ),
-            rise=6,
         )
     )
     show_weeks = weeks[-52:] if weeks else [{}] * 52
@@ -885,8 +958,9 @@ def combined_streak(data):
                 color = level_colors.get(days[d_idx].get("contributionLevel", "NONE"), "#1b0d0d")
             x = 76 + w_idx * 11
             y = 76 + d_idx * 11
-            s = base + 0.01 + w_idx * 0.0012
-            parts.append(f'<rect x="{x}" y="{y}" width="9" height="9" rx="2" fill="{color}" opacity="0">{_fade_only(s, s + 0.03)}</rect>')
+            parts.append(
+                f'<rect x="{x}" y="{y}" width="9" height="9" rx="2" fill="{color}" {_cls("pop", min(7, 1 + w_idx // 7), 14)}/>'
+            )
     current = data.get("current_streak") or 0
     longest = data.get("longest_streak") or 0
     cur_rng, long_rng = streak_ranges(data)
@@ -900,20 +974,19 @@ def combined_streak(data):
         f'<text x="676" y="220" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">longest streak</text>'
         + (f'<text x="676" y="236" font-family="ui-monospace, monospace" font-size="11" fill="#736666">{esc(long_rng)}</text>' if long_rng else "")
     )
-    parts.append(G(base + 0.07, base + 0.105, stats_text))
+    parts.append(W("fade", 7, 14, stats_text))
     return "".join(parts), 248
 
 
 def combined_projects(data):
     import textwrap
 
-    base = 0.66
     projects_header = (
         '<rect x="28" y="24" width="12" height="12" rx="2" fill="#ff2a2a"/>'
         '<text x="48" y="35" font-family="ui-monospace, monospace" font-size="15" font-weight="700" fill="#ffffff">projects</text>'
         '<text x="140" y="35" font-family="ui-monospace, monospace" font-size="13" fill="#8b7373">gh repo list</text>'
     )
-    parts = [G(base, base + 0.035, projects_header)]
+    parts = [W("fade", 1, 12, projects_header)]
     for i, repo in enumerate(data["projects"][:4]):
         col, row = i % 2, i // 2
         x = 28 + col * 418
@@ -928,7 +1001,7 @@ def combined_projects(data):
             for li, line in enumerate(lines)
         )
         stars_svg = (
-            f'<text x="386" y="92" text-anchor="end" font-family="ui-monospace, monospace" font-size="12" fill="#ff6b6b">★ {stars}</text>'
+            f'<text x="386" y="92" text-anchor="end" font-family="ui-monospace, monospace" font-size="12" fill="#ff6b6b" {_cls("beat", "", 11)}>★ {stars}</text>'
             if stars
             else ""
         )
@@ -940,39 +1013,38 @@ def combined_projects(data):
     <circle cx="24" cy="92" r="5" fill="#ff2a2a"/>
     <text x="36" y="96" font-family="ui-monospace, monospace" font-size="12" fill="#e5e7eb">{esc(lang)}</text>
     {stars_svg}'''
-        s = base + 0.015 + i * 0.018
-        parts.append(f'<g transform="translate({x},{y})">{G(s, s + 0.045, card_inner, rise=14)}</g>')
+        parts.append(f'<g transform="translate({x},{y})">{W("pop", min(7, 2 + i * 2), 11, card_inner)}</g>')
     return "".join(parts), 290
 
 
 def combined_footer(data):
     total_obj = (data.get("calendar") or {}).get("total") or data["repos_count"]
-    base = 0.83
     parts = []
     gh_path = fetch_icon_path("github")
     gh_icon = ""
     if gh_path:
         gh_icon = f'<g transform="translate(398,2) scale(0.9)"><path d="{gh_path}" fill="#e5e7eb"/></g>'
     parts.append(
-        G(
-            base,
-            base + 0.035,
+        W(
+            "fade",
+            1,
+            12,
             gh_icon
             + '<text x="432" y="24" font-family="ui-monospace, monospace" font-size="14" font-weight="700" fill="#f3f4f6">GitHub</text>',
-            rise=6,
         )
     )
     head = (
         '<text x="28" y="62" font-family="ui-monospace, monospace" font-size="15" font-weight="700" fill="#ff2a2a">$ <tspan fill="#fff">git push origin main</tspan></text>'
         f'<text x="28" y="82" font-family="ui-monospace, monospace" font-size="12" fill="#8b7373">Writing objects: 100% ({total_obj}/{total_obj}), done.</text>'
     )
-    parts.append(G(base + 0.01, base + 0.045, head, rise=8))
+    parts.append(W("fade", 2, 12, head))
     for i in range(32):
         fill = "#ff6b6b" if i >= 26 else "#e61c24"
-        s = base + 0.02 + i * 0.0015
-        parts.append(f'<rect x="{28 + i * 17}" y="96" width="14" height="12" rx="2" fill="{fill}" opacity="0">{_fade_only(s, s + 0.03)}</rect>')
+        parts.append(
+            f'<rect x="{28 + i * 17}" y="96" width="14" height="12" rx="2" fill="{fill}" {_cls("pop", min(7, 2 + i // 5), 12)}/>'
+        )
     parts.append(
-        G(base + 0.07, base + 0.1, '<text x="852" y="106" text-anchor="end" font-family="ui-monospace, monospace" font-size="12" fill="#ff3b3b">Everything up-to-date</text>', rise=6)
+        W("fade", 7, 12, '<text x="852" y="106" text-anchor="end" font-family="ui-monospace, monospace" font-size="12" fill="#ff3b3b">Everything up-to-date</text>')
     )
     return "".join(parts), 122
 
@@ -1001,6 +1073,7 @@ def build_combined_profile(data):
         y += h + gap
     svg = (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="880" height="{total_h}" viewBox="0 0 880 {total_h}">\n'
+        f"  <style>{COMBINED_CSS}</style>\n"
         f'  <rect width="880" height="{total_h}" rx="16" fill="#0d0808" stroke="#2a1212" stroke-width="1.5"/>\n'
         f"  {defs}\n"
         + "\n".join(body)
