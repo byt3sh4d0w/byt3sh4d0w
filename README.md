@@ -1,61 +1,45 @@
 <div align="center">
 
 <picture>
-  <img width="100%" alt="Ayush Sharma, drawn in red squares" src="username=byt3sh4d0w&avatar=https%3A%2F%2Favatars.githubusercontent.com%2Fu%2F176913605%3Fv%3D4&mode=dark&v=2026-11-11&pv=WTeDGzOJ0Ryvc9iI" />
+  <img width="100%" alt="Ayush Sharma, drawn in red squares" src="./assets/banner.svg" />
 </picture>
 
 <picture>
-  <img width="100%" alt="About Ayush Sharma, as a git log" src="username=byt3sh4d0w&mode=dark&v=2026-11-11&pv=WTeDGzOJ0Ryvc9iI" />
+  <img width="100%" alt="About Ayush Sharma, as a git log" src="./assets/about_log.svg" />
 </picture>
 
 <picture>
-  <img width="100%" alt="Languages and tools" src="username=byt3sh4d0w&mode=dark&v=2026-11-11&pv=WTeDGzOJ0Ryvc9iI" />
+  <img width="100%" alt="Languages and tools" src="./assets/stack.svg" />
 </picture>
 
 <picture>
-  <img width="100%" alt="Commits, pull requests, issues, stars, repositories and languages" src="username=byt3sh4d0w&mode=dark&v=2026-11-11&pv=WTeDGzOJ0Ryvc9iI" />
+  <img width="100%" alt="Commits, pull requests, issues, stars, repositories and languages" src="./assets/stats_languages.svg" />
 </picture>
 
 <picture>
-  <img width="100%" alt="A year of contributions with the longest streak lit" src="username=byt3sh4d0w&mode=dark&v=2026-11-11&pv=WTeDGzOJ0Ryvc9iI" />
+  <img width="100%" alt="A year of contributions with the longest streak lit" src="./assets/streak.svg" />
 </picture>
 
 <picture>
-  <img width="100%" alt="Projects" src="username=byt3sh4d0w&mode=dark&v=2026-11-11&pv=WTeDGzOJ0Ryvc9iI" />
+  <img width="100%" alt="Projects" src="./assets/projects.svg" />
 </picture>
 
-<a href="https://github.com/byt3sh4d0w/DevLens">
-  <picture>
-    <img width="49%" alt="DevLens" src="username=byt3sh4d0w&i=0&r=DevLens&mode=dark&v=2026-11-11&pv=WTeDGzOJ0Ryvc9iI" />
-  </picture>
-</a>
-<a href="https://github.com/byt3sh4d0w/universal-device-dashboard">
-  <picture>
-    <img width="49%" alt="universal-device-dashboard" src="username=byt3sh4d0w&i=1&r=universal-device-dashboard&mode=dark&v=2026-11-11&pv=WTeDGzOJ0Ryvc9iI" />
-  </picture>
-</a>
 <br />
-<a href="https://github.com/byt3sh4d0w/Nexsus-Downloder">
-  <picture>
-    <img width="49%" alt="Nexsus-Downloder" src="username=byt3sh4d0w&i=2&r=Nexsus-Downloder&mode=dark&v=2026-11-11&pv=WTeDGzOJ0Ryvc9iI" />
-  </picture>
-</a>
-<a href="https://github.com/byt3sh4d0w/my-online-shop">
-  <picture>
-    <img width="49%" alt="my-online-shop" src="username=byt3sh4d0w&i=3&r=my-online-shop&mode=dark&v=2026-11-11&pv=WTeDGzOJ0Ryvc9iI" />
-  </picture>
-</a>
 
+<a href="https://github.com/byt3sh4d0w/DevLens"><code>DevLens</code></a> •
+<a href="https://github.com/byt3sh4d0w/universal-device-dashboard"><code>universal-device-dashboard</code></a> •
+<a href="https://github.com/byt3sh4d0w/Nexsus-Downloder"><code>Nexsus-Downloder</code></a> •
+<a href="https://github.com/byt3sh4d0w/my-online-shop"><code>my-online-shop</code></a>
+
+<br />
 <br />
 
 <a href="https://github.com/byt3sh4d0w">
-  <picture>
-    <img width="24%" alt="GitHub" src="username=byt3sh4d0w&title=GitHub&mode=dark&v=2026-11-11&pv=WTeDGzOJ0Ryvc9iI" />
-  </picture>
+  <img alt="GitHub" src="https://img.shields.io/badge/GitHub-byt3sh4d0w-0d0808?style=for-the-badge&logo=github&logoColor=ff2a2a" />
 </a>
 
 <picture>
-  <img width="100%" alt="git push origin main: everything up-to-date" src="username=byt3sh4d0w&mode=dark&v=2026-11-11&pv=WTeDGzOJ0Ryvc9iI" />
+  <img width="100%" alt="git push origin main: everything up-to-date" src="./assets/footer_push.svg" />
 </picture>
 
 </div>
