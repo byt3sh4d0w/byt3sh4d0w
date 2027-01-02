@@ -1,0 +1,95 @@
+mkdir -p .github/workflows
+
+cat > .github/workflows/update-profile.yml <<'EOF'
+name: Update Red Square Profile
+
+on:
+  schedule:
+    - cron: "17 0 * * *"
+
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: red-square-profile
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    name: Generate Profile SVGs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate generator syntax
+        run: python -m py_compile scripts/generate_profile.py
+
+      - name: Generate SVG assets
+        env:
+          GITHUB_USERNAME: ${{ github.repository_owner }}
+          PROFILE_DISPLAY_NAME: AYUSH
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/generate_profile.py
+
+      - name: Validate generated SVG files
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          files = sorted(Path("assets").glob("*.svg"))
+
+          if not files:
+              raise SystemExit("No SVG files found.")
+
+          for file in files:
+              ET.parse(file)
+              print(f"VALID: {file}")
+
+          required = [
+              "banner.svg",
+              "about_log.svg",
+              "stack.svg",
+              "stats_languages.svg",
+              "streak.svg",
+              "projects_title.svg",
+              "project_1.svg",
+              "project_2.svg",
+              "project_3.svg",
+              "project_4.svg",
+              "footer_push.svg",
+          ]
+
+          missing = [name for name in required if not (Path("assets") / name).exists()]
+
+          if missing:
+              raise SystemExit(f"Missing generated SVG files: {missing}")
+          PY
+
+      - name: Commit generated assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add assets/*.svg
+
+          if git diff --cached --quiet; then
+            echo "No SVG changes. Nothing to commit."
+            exit 0
+          fi
+
+          git commit -m "chore: update red-square profile"
+          git push
+EOF
