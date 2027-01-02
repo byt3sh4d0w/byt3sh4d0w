@@ -6,13 +6,21 @@
   
   <g transform="translate(28,66)">
     <rect width="406" height="110" rx="12" fill="#140b0b" stroke="#2e1515" stroke-width="1"/>
-    <text x="18" y="34" font-family="ui-monospace, monospace" font-size="15" font-weight="700" fill="#ff3b3b">byt3sh4d0w</text>
+    <text x="18" y="34" font-family="ui-monospace, monospace" font-size="15" font-weight="700" fill="#ff3b3b">DevLens</text>
     <text x="386" y="34" text-anchor="end" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">Public</text>
-    <text x="18" y="62" font-family="ui-monospace, monospace" font-size="12" fill="#c4b5b5">No description yet.</text>
+    <text x="18" y="62" font-family="ui-monospace, monospace" font-size="12" fill="#c4b5b5">Rust-powered, local-first repository intelligence platform with inte</text>
     <circle cx="24" cy="90" r="5" fill="#ff2a2a"/>
-    <text x="36" y="94" font-family="ui-monospace, monospace" font-size="12" fill="#e5e7eb">Python</text>
+    <text x="36" y="94" font-family="ui-monospace, monospace" font-size="12" fill="#e5e7eb">Rust</text>
   </g>
   <g transform="translate(446,66)">
+    <rect width="406" height="110" rx="12" fill="#140b0b" stroke="#2e1515" stroke-width="1"/>
+    <text x="18" y="34" font-family="ui-monospace, monospace" font-size="15" font-weight="700" fill="#ff3b3b">universal-device-dashboard</text>
+    <text x="386" y="34" text-anchor="end" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">Public</text>
+    <text x="18" y="62" font-family="ui-monospace, monospace" font-size="12" fill="#c4b5b5">Work-in-progress Tauri 2 + Rust system dashboard with React, Windows</text>
+    <circle cx="24" cy="90" r="5" fill="#ff2a2a"/>
+    <text x="36" y="94" font-family="ui-monospace, monospace" font-size="12" fill="#e5e7eb">Rust</text>
+  </g>
+  <g transform="translate(28,190)">
     <rect width="406" height="110" rx="12" fill="#140b0b" stroke="#2e1515" stroke-width="1"/>
     <text x="18" y="34" font-family="ui-monospace, monospace" font-size="15" font-weight="700" fill="#ff3b3b">Nexsus-Downloder</text>
     <text x="386" y="34" text-anchor="end" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">Public</text>
@@ -20,20 +28,12 @@
     <circle cx="24" cy="90" r="5" fill="#ff2a2a"/>
     <text x="36" y="94" font-family="ui-monospace, monospace" font-size="12" fill="#e5e7eb">Python</text>
   </g>
-  <g transform="translate(28,190)">
-    <rect width="406" height="110" rx="12" fill="#140b0b" stroke="#2e1515" stroke-width="1"/>
-    <text x="18" y="34" font-family="ui-monospace, monospace" font-size="15" font-weight="700" fill="#ff3b3b">DevLens</text>
-    <text x="386" y="34" text-anchor="end" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">Public</text>
-    <text x="18" y="62" font-family="ui-monospace, monospace" font-size="12" fill="#c4b5b5">Rust-powered, local-first repository intelligence platform with inte</text>
-    <circle cx="24" cy="90" r="5" fill="#ff2a2a"/>
-    <text x="36" y="94" font-family="ui-monospace, monospace" font-size="12" fill="#e5e7eb">Rust</text>
-  </g>
   <g transform="translate(446,190)">
     <rect width="406" height="110" rx="12" fill="#140b0b" stroke="#2e1515" stroke-width="1"/>
-    <text x="18" y="34" font-family="ui-monospace, monospace" font-size="15" font-weight="700" fill="#ff3b3b">universal-device-dashboard</text>
+    <text x="18" y="34" font-family="ui-monospace, monospace" font-size="15" font-weight="700" fill="#ff3b3b">my-online-shop</text>
     <text x="386" y="34" text-anchor="end" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">Public</text>
-    <text x="18" y="62" font-family="ui-monospace, monospace" font-size="12" fill="#c4b5b5">Work-in-progress Tauri 2 + Rust system dashboard with React, Windows</text>
+    <text x="18" y="62" font-family="ui-monospace, monospace" font-size="12" fill="#c4b5b5">No description yet.</text>
     <circle cx="24" cy="90" r="5" fill="#ff2a2a"/>
-    <text x="36" y="94" font-family="ui-monospace, monospace" font-size="12" fill="#e5e7eb">Rust</text>
+    <text x="36" y="94" font-family="ui-monospace, monospace" font-size="12" fill="#e5e7eb">HTML</text>
   </g>
 </svg>

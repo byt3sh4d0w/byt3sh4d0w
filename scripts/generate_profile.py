@@ -1,6 +1,9 @@
 import base64
 import json
+import math
 import os
+import re
+import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 
@@ -113,6 +116,101 @@ def load_avatar_data_uri(fallback_url=""):
     return fallback_url
 
 
+PREFERRED_PROJECTS = [
+    "DevLens",
+    "universal-device-dashboard",
+    "Nexsus-Downloder",
+    "my-online-shop",
+    "Deadman-Switch",
+    "Smart-Attendance",
+]
+
+_ICON_PATH_CACHE = {}
+
+
+def fetch_icon_path(slug):
+    if not slug:
+        return None
+    if slug in _ICON_PATH_CACHE:
+        return _ICON_PATH_CACHE[slug]
+    path = None
+    try:
+        req = urllib.request.Request(
+            f"https://simpleicons.org/icons/{slug}.svg",
+            headers={"User-Agent": f"{USERNAME}-profile-generator"},
+        )
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            svg_text = resp.read().decode("utf-8", "ignore")
+        m = re.search(r'<path d="([^"]+)"', svg_text)
+        if m:
+            path = m.group(1)
+    except Exception:
+        path = None
+    _ICON_PATH_CACHE[slug] = path
+    return path
+
+
+def fetch_avatar_data_uri(url):
+    if not url:
+        return ""
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": f"{USERNAME}-profile-generator"})
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            raw = resp.read()
+        if raw.startswith(b"\x89PNG"):
+            mime = "image/png"
+        elif raw.startswith(b"\xff\xd8"):
+            mime = "image/jpeg"
+        elif raw.startswith(b"GIF8"):
+            mime = "image/gif"
+        elif raw.startswith(b"RIFF"):
+            mime = "image/webp"
+        else:
+            mime = resp.headers.get_content_type() or "image/png"
+        return f"data:{mime};base64," + base64.b64encode(raw).decode("ascii")
+    except Exception:
+        return url
+
+
+def search_count(query):
+    try:
+        url = "https://api.github.com/search/issues?q=" + urllib.parse.quote_plus(query)
+        return int(gh_rest(url).get("total_count", 0))
+    except Exception:
+        return 0
+
+
+def compute_streaks(weeks):
+    days = []
+    for week in weeks or []:
+        for d in week.get("contributionDays", []):
+            days.append((d.get("date", ""), int(d.get("contributionCount", 0))))
+    days.sort()
+    longest = current = 0
+    run = 0
+    for _, count in days:
+        run = run + 1 if count > 0 else 0
+        longest = max(longest, run)
+    # current streak: walk back, allowing today (last day) to be 0
+    idx = len(days) - 1
+    if idx >= 0 and days[idx][1] == 0:
+        idx -= 1
+    while idx >= 0 and days[idx][1] > 0:
+        current += 1
+        idx -= 1
+    return current, longest
+
+
+def order_projects(public_repos):
+    by_name = {r.get("name"): r for r in public_repos}
+    ordered = [by_name[n] for n in PREFERRED_PROJECTS if n in by_name]
+    for r in public_repos:
+        name = r.get("name", "")
+        if name != USERNAME and r not in ordered:
+            ordered.append(r)
+    return ordered
+
+
 def fetch_profile_data():
     user = gh_rest(f"https://api.github.com/users/{USERNAME}")
     repos = gh_rest(f"https://api.github.com/users/{USERNAME}/repos?per_page=100&sort=updated")
@@ -128,17 +226,31 @@ def fetch_profile_data():
     lang_pcts = [(name, round(count * 100 / total_lang)) for name, count in top_langs]
 
     gql = fetch_contributions_graphql()
-    avatar_uri = load_avatar_data_uri(
-        (gql or {}).get("avatar_url") or user.get("avatar_url", "")
-    )
+    local_avatar = load_avatar_data_uri("")
+    if local_avatar.startswith("data:"):
+        avatar_uri = local_avatar
+    else:
+        # Embed as data URI: GitHub serves SVGs as <img>, which cannot load external images.
+        avatar_uri = fetch_avatar_data_uri(
+            (gql or {}).get("avatar_url") or user.get("avatar_url", "")
+        )
+
+    current_streak, longest_streak = compute_streaks((gql or {}).get("weeks") or [])
+    ordered_projects = order_projects(public_repos)
 
     return {
         "repos_count": user.get("public_repos", len(public_repos)),
         "stars": sum(r.get("stargazers_count", 0) for r in public_repos),
         "followers": user.get("followers", 0),
+        "prs": search_count(f"author:{USERNAME} type:pr"),
+        "issues": search_count(f"author:{USERNAME} type:issue"),
+        "commits_total": (gql or {}).get("total", 0),
+        "current_streak": current_streak,
+        "longest_streak": longest_streak,
         "avatar_uri": avatar_uri,
         "langs": lang_pcts or [("Python", 49), ("Rust", 27), ("TypeScript", 14), ("HTML", 6), ("Java", 4)],
-        "projects": public_repos[:4],
+        "projects": ordered_projects[:4],
+        "all_projects": ordered_projects,
         "calendar": gql,
         "updated": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
     }
@@ -205,12 +317,14 @@ def build_banner(data):
 
 def build_about_log(data):
     names = [p.get("name", "repo") for p in data["projects"]]
+    total = (data.get("calendar") or {}).get("total", 0)
     rows = [
-        ("2ae9794", f"(HEAD -> main) working on {names[0] if names else 'Nexsus-Downloder'}", "this week", True),
+        ("2ae9794", f"(HEAD -> main) working on {names[0] if names else 'Nexsus-Downloder: Cross-platform download manager'}", "this week", True),
         ("b83fbd9", f"worked on {names[1] if len(names) > 1 else 'my-online-shop'}", "this week", False),
         ("388d6a8", f"worked on {names[2] if len(names) > 2 else 'DevLens'}", "this week", False),
-        ("aa5c85f", f"tracked {data['repos_count']} public repositories", data["updated"], False),
-        ("8e53152", "init: Python & systems developer", "since 2024", False),
+        ("aa5c85f", f"made {total} contributions in the last year", str(datetime.now().year), False),
+        ("c0073d1", f"kept a {data.get('current_streak') or data.get('longest_streak') or 0} day streak going", "today", False),
+        ("8e51152", "init: Python developer", "since 2024", False),
     ]
     lines = []
     for i, (sha, msg, when, head) in enumerate(rows):
@@ -226,12 +340,12 @@ def build_about_log(data):
             f'<text x="132" y="{y+2}" font-family="ui-monospace, monospace" font-size="13" font-weight="600" fill="{stroke}">{esc(msg)}</text>'
             f'<text x="848" y="{y+2}" text-anchor="end" font-family="ui-monospace, monospace" font-size="12" fill="#736666">{esc(when)}</text>'
         )
-    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="880" height="245" viewBox="0 0 880 245">
-  <rect width="880" height="245" rx="14" fill="#0d0808" stroke="#2a1212" stroke-width="1.5"/>
+    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="880" height="262" viewBox="0 0 880 262">
+  <rect width="880" height="262" rx="14" fill="#0d0808" stroke="#2a1212" stroke-width="1.5"/>
   <rect x="28" y="24" width="12" height="12" rx="2" fill="#ff2a2a"/>
   <text x="48" y="35" font-family="ui-monospace, monospace" font-size="15" font-weight="700" fill="#ffffff">about</text>
   <text x="112" y="35" font-family="ui-monospace, monospace" font-size="13" fill="#8b7373">git log --graph</text>
-  <line x1="37" y1="80" x2="37" y2="212" stroke="#e61c24" stroke-width="2" opacity="0.7"/>
+  <line x1="37" y1="80" x2="37" y2="238" stroke="#e61c24" stroke-width="2" opacity="0.7"/>
   {''.join(lines)}
 </svg>'''
     write_svg("about_log.svg", svg)
@@ -407,6 +521,388 @@ def build_footer_push(data):
     write_svg("footer_push.svg", svg)
 
 
+# ---------------------------------------------------------------------------
+# Combined single-file animated profile (assets/profile.svg)
+# Reproduces the GitSkins "red-look" preview from the reference video as ONE
+# looping 10s SMIL timeline: sections reveal in sequence, hold, fade, repeat.
+# GitHub strips CSS/JS from README.md but renders SMIL inside an SVG <img>,
+# so a single file is the only way to keep every section in sync.
+# ---------------------------------------------------------------------------
+
+MASTER_DUR = "10s"
+FADE_OUT = (0.930, 0.970)
+
+
+def _fade_anim(start, end):
+    """Opacity animation over the 10s master loop: in at start..end, out at 93-97%."""
+    if start <= 0.001:
+        return (
+            f'<animate attributeName="opacity" values="1;1;0;0" '
+            f'keyTimes="0;{FADE_OUT[0]:.3f};{FADE_OUT[1]:.3f};1" '
+            f'dur="{MASTER_DUR}" repeatCount="indefinite"/>'
+        )
+    return (
+        f'<animate attributeName="opacity" values="0;0;1;1;0;0" '
+        f'keyTimes="0;{start:.3f};{end:.3f};{FADE_OUT[0]:.3f};{FADE_OUT[1]:.3f};1" '
+        f'dur="{MASTER_DUR}" repeatCount="indefinite"/>'
+    )
+
+
+def _timed_group(start, end, content):
+    base = "1" if start <= 0.001 else "0"
+    return f'<g opacity="{base}">{_fade_anim(start, end)}{content}</g>'
+
+
+def _section_header(title, sub=""):
+    sub_svg = (
+        f'<text x="112" y="35" font-family="ui-monospace, monospace" font-size="13" fill="#8b7373">{esc(sub)}</text>'
+        if sub
+        else ""
+    )
+    return (
+        '<rect x="28" y="24" width="12" height="12" rx="2" fill="#ff2a2a"/>'
+        f'<text x="48" y="35" font-family="ui-monospace, monospace" font-size="15" font-weight="700" fill="#ffffff">{esc(title)}</text>'
+        + sub_svg
+    )
+
+
+def combined_banner(data):
+    # Pixel brackets placeholder (matches the video): GitHub-assigned default
+    # identicon avatars render as a white/green block inside an SVG <img>,
+    # which clashes with the red/dark theme, so draw brackets instead.
+    def bracket(x, flip=False):
+        rects = []
+        cells = [(0, r) for r in range(7)] + [(1, 0), (2, 0), (1, 6), (2, 6)]
+        for cx, cy in cells:
+            bx = x + (2 - cx if flip else cx) * 11
+            by = 52 + cy * 11
+            rects.append(f'<rect x="{bx}" y="{by}" width="9" height="9" rx="1" fill="#e61c24" opacity="0.9"/>')
+        return "".join(rects)
+
+    avatar_block = f'''
+  <rect x="30" y="24" width="124" height="124" rx="16" fill="#180a0a" stroke="#e61c24" stroke-width="2">
+    <animate attributeName="stroke-opacity" values="0.35;1;0.35" dur="2.6s" repeatCount="indefinite"/>
+  </rect>
+  {bracket(52)}{bracket(98, flip=True)}'''
+    pixel_rects = []
+    cursor_x = 185
+    cell, gap = 12, 3
+    for ch in DISPLAY_NAME.upper():
+        glyph = PIXEL_FONT_5X7.get(ch)
+        if not glyph:
+            cursor_x += 6 * (cell + gap)
+            continue
+        for r_idx, row in enumerate(glyph):
+            for c_idx, bit in enumerate(row):
+                if bit == "1":
+                    delay = round(((r_idx + c_idx) % 7) * 0.12, 2)
+                    px = cursor_x + c_idx * (cell + gap)
+                    py = 30 + r_idx * (cell + gap)
+                    pixel_rects.append(
+                        f'<rect x="{px}" y="{py}" width="{cell}" height="{cell}" rx="2" fill="#e61c24">'
+                        f'<animate attributeName="opacity" values="0.45;1;0.65;0.45" dur="2.4s" begin="{delay}s" repeatCount="indefinite"/>'
+                        "</rect>"
+                    )
+        cursor_x += 6 * (cell + gap)
+    content = (
+        avatar_block
+        + "".join(pixel_rects)
+        + f'<text x="185" y="178" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="700" fill="#f3f4f6">{esc(TAGLINE)}</text>'
+    )
+    return _timed_group(0.0, 0.03, content), 195
+
+
+def combined_about(data):
+    names = [p.get("name", "repo") for p in data["projects"]]
+    total = (data.get("calendar") or {}).get("total", 0)
+    streak_days = data.get("current_streak") or data.get("longest_streak") or 0
+    rows = [
+        ("2ae9794", f"(HEAD -> main) working on {names[0] if names else 'Nexsus-Downloder'}", "this week", True),
+        ("b511fb9", f"worked on {names[1] if len(names) > 1 else 'my-online-shop'}", "this week", False),
+        ("388d6a8", f"worked on {names[2] if len(names) > 2 else 'Deadman-Switch'}", "this week", False),
+        ("aa5c85f", f"made {total} contributions in the last year", str(datetime.now().year), False),
+        ("c0073d1", f"kept a {streak_days} day streak going", "today", False),
+        ("8e51152", "init: Python developer", "since 2024", False),
+    ]
+    parts = [_timed_group(0.06, 0.09, _section_header("about", "git log --graph"))]
+    parts.append(
+        '<line x1="37" y1="80" x2="37" y2="238" stroke="#e61c24" stroke-width="2" opacity="0.7"/>'
+    )
+    for i, (sha, msg, when, head) in enumerate(rows):
+        y = 76 + i * 33
+        stroke = "#ff4d4d" if head else "#e5e7eb"
+        marker = (
+            f'<rect x="31" y="{y-8}" width="12" height="12" rx="2" fill="none" stroke="#ff2a2a" stroke-width="2"/>'
+            if head
+            else f'<rect x="31" y="{y-8}" width="12" height="12" rx="2" fill="#e61c24"/>'
+        )
+        line = (
+            marker
+            + f'<text x="58" y="{y+2}" font-family="ui-monospace, monospace" font-size="13" fill="#8b7373">{esc(sha)}</text>'
+            + f'<text x="132" y="{y+2}" font-family="ui-monospace, monospace" font-size="13" font-weight="600" fill="{stroke}">{esc(msg)}</text>'
+            + f'<text x="848" y="{y+2}" text-anchor="end" font-family="ui-monospace, monospace" font-size="12" fill="#736666">{esc(when)}</text>'
+        )
+        s = round(0.08 + i * 0.018, 3)
+        parts.append(_timed_group(s, s + 0.02, line))
+    return "".join(parts), 255
+
+
+ICON_SLUGS = {
+    "Python": "python",
+    "Rust": "rust",
+    "TypeScript": "typescript",
+    "HTML": "html5",
+    "Java": "openjdk",
+    "CSS": "css3",
+    "JavaScript": "javascript",
+    "Shell": "gnubash",
+    "Inno Setup": None,
+    "PHP": "php",
+}
+
+
+def combined_stack():
+    parts = [_timed_group(0.20, 0.23, _section_header("stack", f"ls ~/stack | wc -l  {len(STACK_ITEMS)}"))]
+    for i, (label, accent, badge) in enumerate(STACK_ITEMS):
+        row, col = divmod(i, 8)
+        x = 48 + col * 101
+        y = 56 + row * 86
+        path_d = fetch_icon_path(ICON_SLUGS.get(label))
+        if path_d:
+            fill = "#e5e7eb" if label in ("Rust", "Shell", "PHP") else accent
+            icon = (
+                f'<rect x="{x}" y="{y}" width="44" height="44" rx="10" fill="#160c0c" stroke="#2e1515"/>'
+                f'<g transform="translate({x+4},{y+4}) scale(1.5)"><path d="{path_d}" fill="{fill}"/></g>'
+            )
+        else:
+            icon = (
+                f'<rect x="{x}" y="{y}" width="44" height="44" rx="10" fill="{accent}"/>'
+                f'<text x="{x+22}" y="{y+28}" text-anchor="middle" font-family="ui-monospace, monospace" font-size="13" font-weight="700" fill="#0d0808">{esc(badge)}</text>'
+            )
+        label_svg = (
+            f'<text x="{x+22}" y="{y+62}" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" fill="#e5e7eb">{esc(label)}</text>'
+        )
+        s = round(0.22 + i * 0.012, 3)
+        parts.append(_timed_group(s, s + 0.03, icon + label_svg))
+    return "".join(parts), 190
+
+
+def combined_stats(data):
+    colors = ["#e61c24", "#d9d9d9", "#e06c6c", "#8f1d21", "#5c4a4a"]
+    bars = [
+        ("commits", data.get("commits_total") or 0),
+        ("PRs", data.get("prs") or 0),
+        ("issues", data.get("issues") or 0),
+        ("stars", data.get("stars") or 0),
+        ("repos", data.get("repos_count") or 0),
+    ]
+    vmax = max(v for _, v in bars) or 1
+    base_y = 196
+    parts = [
+        _timed_group(
+            0.34,
+            0.37,
+            _section_header("stats", "")
+            + '<text x="102" y="35" font-family="ui-monospace, monospace" font-size="13" fill="#8b7373">log scale</text>'
+            + '<rect x="460" y="24" width="12" height="12" rx="2" fill="#ff2a2a"/>'
+            + '<text x="480" y="35" font-family="ui-monospace, monospace" font-size="15" font-weight="700" fill="#fff">languages</text>',
+        )
+    ]
+    for i, (label, val) in enumerate(bars):
+        h = 6 if val <= 0 else max(12, int(12 + (math.log10(val + 1) / math.log10(vmax + 1)) * 104))
+        x = 52 + i * 78
+        s = round(0.35 + i * 0.025, 3)
+        e = round(s + 0.07, 3)
+        grow = (
+            f'<animate attributeName="height" values="0;0;{h};{h};0;0" '
+            f'keyTimes="0;{s:.3f};{e:.3f};0.930;0.970;1" dur="{MASTER_DUR}" repeatCount="indefinite"/>'
+            f'<animate attributeName="y" values="{base_y};{base_y};{base_y-h};{base_y-h};{base_y};{base_y}" '
+            f'keyTimes="0;{s:.3f};{e:.3f};0.930;0.970;1" dur="{MASTER_DUR}" repeatCount="indefinite"/>'
+        )
+        bar = f'<rect x="{x}" y="{base_y-h}" width="48" height="{h}" rx="3" fill="url(#combinedBarStripes)">{grow}</rect>'
+        text = (
+            f'<text x="{x+24}" y="{base_y-h-8}" text-anchor="middle" font-family="ui-monospace, monospace" font-size="14" font-weight="700" fill="#fff">{val}</text>'
+        )
+        parts.append(bar)
+        parts.append(_timed_group(s, e, text))
+        parts.append(
+            f'<text x="{x+24}" y="{base_y+20}" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" fill="#a39393">{esc(label)}</text>'
+        )
+
+    expanded = []
+    for i, (_, pct) in enumerate(data["langs"]):
+        expanded.extend([colors[i % len(colors)]] * max(1, pct))
+    expanded = (expanded + ["#241414"] * 100)[:100]
+    for i, c in enumerate(expanded):
+        x = 460 + (i % 10) * 13
+        y = 62 + (i // 10) * 13
+        s = round(0.38 + i * 0.0012, 4)
+        parts.append(
+            f'<rect x="{x}" y="{y}" width="11" height="11" rx="2" fill="{c}">{_fade_anim(s, round(s + 0.015, 4))}</rect>'
+        )
+    for i, (name, pct) in enumerate(data["langs"]):
+        parts.append(
+            f'<rect x="612" y="{64+i*26}" width="10" height="10" rx="2" fill="{colors[i%len(colors)]}"/>'
+            f'<text x="630" y="{74+i*26}" font-family="ui-monospace, monospace" font-size="13" fill="#e5e7eb">{esc(name)}</text>'
+            f'<text x="845" y="{74+i*26}" text-anchor="end" font-family="ui-monospace, monospace" font-size="13" fill="#a39393">{pct}%</text>'
+        )
+    return "".join(parts), 232
+
+
+def combined_streak(data):
+    cal = data.get("calendar") or {}
+    weeks = cal.get("weeks") or []
+    total = cal.get("total", 0)
+    level_colors = {
+        "NONE": "#1b0d0d",
+        "FIRST_QUARTILE": "#5e1114",
+        "SECOND_QUARTILE": "#9c161b",
+        "THIRD_QUARTILE": "#d61e25",
+        "FOURTH_QUARTILE": "#ff6b6b",
+    }
+    parts = [_timed_group(0.54, 0.57, _section_header("streak"))]
+    months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    parts.append(
+        "".join(
+            f'<text x="{82 + i * 47}" y="64" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">{m}</text>'
+            for i, m in enumerate(months)
+        )
+    )
+    show_weeks = weeks[-52:] if weeks else [{}] * 52
+    for w_idx in range(52):
+        days = (show_weeks[w_idx].get("contributionDays", []) if w_idx < len(show_weeks) else [])
+        for d_idx in range(7):
+            color = "#1b0d0d"
+            if d_idx < len(days):
+                color = level_colors.get(days[d_idx].get("contributionLevel", "NONE"), "#1b0d0d")
+            x = 76 + w_idx * 11
+            y = 76 + d_idx * 11
+            s = round(0.56 + w_idx * 0.0016, 4)
+            parts.append(
+                f'<rect x="{x}" y="{y}" width="9" height="9" rx="2" fill="{color}">{_fade_anim(s, round(s + 0.02, 4))}</rect>'
+            )
+    current = data.get("current_streak") or 0
+    longest = data.get("longest_streak") or 0
+    stats_text = (
+        f'<text x="676" y="96" font-family="ui-monospace, monospace" font-size="20" font-weight="700" fill="#ff2a2a">{total}</text>'
+        f'<text x="676" y="114" font-family="ui-monospace, monospace" font-size="11" fill="#a39393">in the last year</text>'
+        f'<text x="676" y="146" font-family="ui-monospace, monospace" font-size="15" font-weight="700" fill="#fff">{current} days</text>'
+        f'<text x="676" y="162" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">current streak</text>'
+        f'<text x="676" y="192" font-family="ui-monospace, monospace" font-size="15" font-weight="700" fill="#fff">{longest} days</text>'
+        f'<text x="676" y="208" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">longest streak</text>'
+    )
+    parts.append(_timed_group(0.62, 0.65, stats_text))
+    return "".join(parts), 222
+
+
+def combined_projects(data):
+    projects_header = (
+        '<rect x="28" y="24" width="12" height="12" rx="2" fill="#ff2a2a"/>'
+        '<text x="48" y="35" font-family="ui-monospace, monospace" font-size="15" font-weight="700" fill="#ffffff">projects</text>'
+        '<text x="140" y="35" font-family="ui-monospace, monospace" font-size="13" fill="#8b7373">gh repo list</text>'
+    )
+    parts = [_timed_group(0.70, 0.73, projects_header)]
+    for i, repo in enumerate(data["projects"][:4]):
+        col, row = i % 2, i // 2
+        x = 28 + col * 418
+        y = 54 + row * 118
+        name = repo.get("name", "project")
+        desc = (repo.get("description") or "No description yet.")
+        lang = repo.get("language") or "Code"
+        stars = repo.get("stargazers_count", 0)
+        import textwrap
+
+        lines = textwrap.wrap(desc, 48)[:2] or [""]
+        desc_svg = "".join(
+            f'<text x="18" y="{60 + li*17}" font-family="ui-monospace, monospace" font-size="12" fill="#c4b5b5">{esc(line)}</text>'
+            for li, line in enumerate(lines)
+        )
+        stars_svg = (
+            f'<text x="386" y="92" text-anchor="end" font-family="ui-monospace, monospace" font-size="12" fill="#ff6b6b">★ {stars}</text>'
+            if stars
+            else ""
+        )
+        card = f'''
+  <g transform="translate({x},{y})">
+    <rect width="406" height="104" rx="12" fill="#140b0b" stroke="#2e1515" stroke-width="1"/>
+    <text x="18" y="34" font-family="ui-monospace, monospace" font-size="15" font-weight="700" fill="#ff3b3b">{esc(name)}</text>
+    <text x="386" y="34" text-anchor="end" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">Public</text>
+    {desc_svg}
+    <circle cx="24" cy="92" r="5" fill="#ff2a2a"/>
+    <text x="36" y="96" font-family="ui-monospace, monospace" font-size="12" fill="#e5e7eb">{esc(lang)}</text>
+    {stars_svg}
+  </g>'''
+        s = round(0.72 + i * 0.035, 3)
+        parts.append(_timed_group(s, s + 0.03, card))
+    return "".join(parts), 290
+
+
+def combined_footer(data):
+    total_obj = (data.get("calendar") or {}).get("total") or data["repos_count"]
+    parts = []
+    gh_path = fetch_icon_path("github")
+    gh_icon = ""
+    if gh_path:
+        gh_icon = f'<g transform="translate(398,2) scale(0.9)"><path d="{gh_path}" fill="#e5e7eb"/></g>'
+    parts.append(
+        _timed_group(
+            0.86,
+            0.89,
+            gh_icon
+            + '<text x="432" y="24" font-family="ui-monospace, monospace" font-size="14" font-weight="700" fill="#f3f4f6">GitHub</text>',
+        )
+    )
+    head = (
+        '<text x="28" y="62" font-family="ui-monospace, monospace" font-size="15" font-weight="700" fill="#ff2a2a">$ <tspan fill="#fff">git push origin main</tspan></text>'
+        f'<text x="28" y="82" font-family="ui-monospace, monospace" font-size="12" fill="#8b7373">Writing objects: 100% ({total_obj}/{total_obj}), done.</text>'
+    )
+    parts.append(_timed_group(0.87, 0.90, head))
+    for i in range(30):
+        fill = "#ff6b6b" if i >= 24 else "#e61c24"
+        s = round(0.88 + i * 0.0016, 4)
+        anim = (
+            f'<animate attributeName="fill" values="#2a1212;{fill};{fill};#2a1212;#2a1212" '
+            f'keyTimes="0;{s:.4f};0.930;0.970;1" dur="{MASTER_DUR}" repeatCount="indefinite"/>'
+        )
+        parts.append(f'<rect x="{28 + i * 24}" y="96" width="18" height="12" rx="2" fill="#2a1212">{anim}</rect>')
+    parts.append(
+        '<text x="852" y="106" text-anchor="end" font-family="ui-monospace, monospace" font-size="12" fill="#ff3b3b">Everything up-to-date</text>'
+    )
+    return "".join(parts), 122
+
+
+def build_combined_profile(data):
+    sections = [
+        combined_banner(data),
+        combined_about(data),
+        combined_stack(),
+        combined_stats(data),
+        combined_streak(data),
+        combined_projects(data),
+        combined_footer(data),
+    ]
+    pad, gap = 14, 16
+    total_h = pad * 2 + sum(h for _, h in sections) + gap * (len(sections) - 1)
+    defs = (
+        '<defs><pattern id="combinedBarStripes" width="48" height="7" patternUnits="userSpaceOnUse">'
+        '<rect width="48" height="7" fill="#e61c24"/><rect y="5" width="48" height="2" fill="#7d0d12"/>'
+        "</pattern></defs>"
+    )
+    body = []
+    y = pad
+    for content, h in sections:
+        body.append(f'<g transform="translate(0,{y})">{content}</g>')
+        y += h + gap
+    svg = (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="880" height="{total_h}" viewBox="0 0 880 {total_h}">\n'
+        f'  <rect width="880" height="{total_h}" rx="16" fill="#0d0808" stroke="#2a1212" stroke-width="1.5"/>\n'
+        f"  {defs}\n"
+        + "\n".join(body)
+        + "\n</svg>"
+    )
+    write_svg("profile.svg", svg)
+
+
 if __name__ == "__main__":
     data = fetch_profile_data()
     build_banner(data)
@@ -416,4 +912,5 @@ if __name__ == "__main__":
     build_streak(data)
     build_projects(data)
     build_footer_push(data)
-    print("Generated all 7 SVGs in ./assets")
+    build_combined_profile(data)
+    print("Generated all 7 SVGs + assets/profile.svg (combined 10s loop)")
