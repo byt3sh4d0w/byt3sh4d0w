@@ -24,18 +24,34 @@
   <img width="100%" alt="Projects" src="./assets/projects.svg" />
 </picture>
 
+<a href="https://github.com/byt3sh4d0w/DevLens">
+  <picture>
+    <img width="49%" alt="DevLens" src="./assets/projects.svg" />
+  </picture>
+</a>
+<a href="https://github.com/byt3sh4d0w/universal-device-dashboard">
+  <picture>
+    <img width="49%" alt="universal-device-dashboard" src="./assets/projects.svg" />
+  </picture>
+</a>
 <br />
+<a href="https://github.com/byt3sh4d0w/Nexsus-Downloder">
+  <picture>
+    <img width="49%" alt="Nexsus-Downloder" src="./assets/projects.svg" />
+  </picture>
+</a>
+<a href="https://github.com/byt3sh4d0w/my-online-shop">
+  <picture>
+    <img width="49%" alt="my-online-shop" src="./assets/projects.svg" />
+  </picture>
+</a>
 
-<a href="https://github.com/byt3sh4d0w/DevLens"><code>DevLens</code></a> •
-<a href="https://github.com/byt3sh4d0w/universal-device-dashboard"><code>universal-device-dashboard</code></a> •
-<a href="https://github.com/byt3sh4d0w/Nexsus-Downloder"><code>Nexsus-Downloder</code></a> •
-<a href="https://github.com/byt3sh4d0w/my-online-shop"><code>my-online-shop</code></a>
-
-<br />
 <br />
 
 <a href="https://github.com/byt3sh4d0w">
-  <img alt="GitHub" src="https://img.shields.io/badge/GitHub-byt3sh4d0w-0d0808?style=for-the-badge&logo=github&logoColor=ff2a2a" />
+  <picture>
+    <img width="24%" alt="GitHub" src="./assets/footer_push.svg" />
+  </picture>
 </a>
 
 <picture>
