@@ -992,7 +992,7 @@ def combined_streak(data):
             1,
             14,
             "".join(
-                f'<text x="{82 + i * 40}" y="68" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">{m}</text>'
+                f'<text x="{80 + i * 39}" y="68" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">{m}</text>'
                 for i, m in enumerate(months)
             ),
         )
@@ -1002,9 +1002,9 @@ def combined_streak(data):
             "fade",
             1,
             14,
-            '<text x="32" y="107" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">Mon</text>'
-            '<text x="32" y="141" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">Wed</text>'
-            '<text x="32" y="175" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">Fri</text>',
+            '<text x="32" y="100" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">Mon</text>'
+            '<text x="32" y="130" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">Wed</text>'
+            '<text x="32" y="160" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">Fri</text>',
         )
     )
     show_weeks = weeks[-52:] if weeks else [{}] * 52
@@ -1015,10 +1015,19 @@ def combined_streak(data):
             if d_idx < len(days):
                 color = level_colors.get(days[d_idx].get("contributionLevel", "NONE"), "#1b0d0d")
             x = 76 + w_idx * 9
-            y = 78 + d_idx * 17
+            y = 78 + d_idx * 15
             parts.append(
-                f'<rect x="{x}" y="{y}" width="8" height="15" rx="2" fill="{color}" {_cls("pop", min(7, 1 + w_idx // 7), 14)}/>'
+                f'<rect x="{x}" y="{y}" width="8" height="8" rx="2" fill="{color}" {_cls("pop", min(7, 1 + w_idx // 7), 14)}/>'
             )
+    # Less/More legend filling the area below the graph (square cells)
+    legend_colors = ["#1b0d0d", "#5e1114", "#9c161b", "#d61e25", "#ff6b6b"]
+    legend_svg = '<text x="448" y="196" text-anchor="end" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">Less</text>'
+    legend_svg += "".join(
+        f'<rect x="{454 + i * 10}" y="188" width="8" height="8" rx="2" fill="{c}"/>'
+        for i, c in enumerate(legend_colors)
+    )
+    legend_svg += '<text x="510" y="196" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">More</text>'
+    parts.append(W("fade", 6, 14, legend_svg))
     current = data.get("current_streak") or 0
     longest = data.get("longest_streak") or 0
     cur_rng, long_rng = streak_ranges(data)
@@ -1048,9 +1057,9 @@ def combined_3d(data):
     total = cal.get("total", 0)
     # level -> (top, left, right) red shades: very dark -> very light red
     cube_colors = [
-        ("#2a1215", "#1c0a0d", "#230b10"),
-        ("#5e1114", "#420b0e", "#4f0d11"),
-        ("#9c161b", "#6e0f13", "#851218"),
+        ("#1e0d10", "#150709", "#1a0b0e"),
+        ("#7d1218", "#540c10", "#661016"),
+        ("#b3121a", "#7d0d12", "#961118"),
         ("#e2130f", "#a30f16", "#c1131a"),
         ("#ff7469", "#e2130f", "#f43a31"),
     ]
@@ -1075,9 +1084,9 @@ def combined_3d(data):
     def cube_height(level, count):
         if level == 0:
             return 3
-        return min(44, int(6 + count * 3.2))
+        return min(64, int(6 + (count ** 0.75) * 7))
 
-    ox, oy = 320, 74
+    ox, oy = 300, 104
     parts = [W("fade", 1, 12, _section_header("3d contributions", "isometric · last year", sub_x=204))]
     # back-to-front order (by w+d) so front cubes overlap correctly
     for s in range(58):
@@ -1177,13 +1186,13 @@ def combined_3d(data):
 
     # --- bottom stats row ---
     stats_row = (
-        f'<text x="36" y="414" font-family="ui-monospace, monospace" font-size="16" font-weight="700" fill="#ff2a2a">{total}</text>'
-        f'<text x="96" y="414" font-family="ui-monospace, monospace" font-size="13" fill="#a39393">contributions</text>'
-        f'<text x="240" y="414" font-family="ui-monospace, monospace" font-size="13" fill="#e5e7eb">★ {data.get("stars") or 0} stars</text>'
-        f'<text x="340" y="414" font-family="ui-monospace, monospace" font-size="13" fill="#e5e7eb">repos {data.get("repos_count") or 0}</text>'
+        f'<text x="36" y="444" font-family="ui-monospace, monospace" font-size="16" font-weight="700" fill="#ff2a2a">{total}</text>'
+        f'<text x="96" y="444" font-family="ui-monospace, monospace" font-size="13" fill="#a39393">contributions</text>'
+        f'<text x="240" y="444" font-family="ui-monospace, monospace" font-size="13" fill="#e5e7eb">★ {data.get("stars") or 0} stars</text>'
+        f'<text x="340" y="444" font-family="ui-monospace, monospace" font-size="13" fill="#e5e7eb">repos {data.get("repos_count") or 0}</text>'
     )
     parts.append(W("fade", 7, 12, stats_row))
-    return "".join(parts), 434
+    return "".join(parts), 464
 
 def combined_projects(data):
     import textwrap
