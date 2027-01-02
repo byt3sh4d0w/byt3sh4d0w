@@ -150,6 +150,59 @@ def fetch_icon_path(slug):
     return path
 
 
+_MULTI_ICON_CACHE = {}
+
+# Real multi-color logos (devicon / iconify) for labels whose simple-icons
+# glyph is missing or unrecognizable: label -> (url, id prefix)
+MULTI_ICONS = {
+    "CSS": ("https://cdn.jsdelivr.net/gh/devicons/devicon/icons/css3/css3-original.svg", "cssico"),
+    "Java": ("https://cdn.jsdelivr.net/gh/devicons/devicon/icons/java/java-original.svg", "javaico"),
+    "Inno Setup": ("https://api.iconify.design/vscode-icons/file-type-innosetup.svg", "innoico"),
+}
+
+
+def fetch_multi_icon(url, prefix):
+    """Fetch an SVG icon set: returns (vb_w, vb_h, defs_markup, [(d, fill), ...]) or None.
+    Gradient ids in defs/fills are prefixed to avoid collisions."""
+    key = (url, prefix)
+    if key in _MULTI_ICON_CACHE:
+        return _MULTI_ICON_CACHE[key]
+    result = None
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": f"{USERNAME}-profile-generator"})
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            svg_text = resp.read().decode("utf-8", "ignore")
+        vb_m = re.search(r'viewBox="([\d.\s-]+)"', svg_text)
+        vb_parts = [float(x) for x in vb_m.group(1).split()] if vb_m else [0, 0, 128, 128]
+        vb_w, vb_h = vb_parts[2], vb_parts[3]
+        defs_m = re.search(r"<defs>(.*?)</defs>", svg_text, re.S)
+        defs_markup = ""
+        if defs_m:
+            defs_inner = defs_m.group(1)
+            for gid in re.findall(r'id="([^"]+)"', defs_inner):
+                defs_inner = defs_inner.replace(f'id="{gid}"', f'id="{prefix}-{gid}"')
+                defs_inner = defs_inner.replace(f"url(#{gid})", f"url(#{prefix}-{gid})")
+            defs_markup = f"<defs>{defs_inner}</defs>"
+        paths = []
+        for tag in re.findall(r"<path[^>]*/>", svg_text):
+            if "transform=" in tag:
+                continue
+            d_m = re.search(r'\bd="([^"]+)"', tag)
+            if not d_m:
+                continue
+            f_m = re.search(r'fill="([^"]+)"', tag)
+            fill = f_m.group(1) if f_m else None
+            if fill and fill.startswith("url(#"):
+                fill = f"url(#{prefix}-" + fill[6:]
+            paths.append((d_m.group(1), fill))
+        if paths:
+            result = (vb_w, vb_h, defs_markup, paths)
+    except Exception:
+        result = None
+    _MULTI_ICON_CACHE[key] = result
+    return result
+
+
 def fetch_avatar_data_uri(url):
     if not url:
         return ""
@@ -216,14 +269,34 @@ def fetch_profile_data():
     repos = gh_rest(f"https://api.github.com/users/{USERNAME}/repos?per_page=100&sort=updated")
     public_repos = [r for r in repos if not r.get("fork")]
 
-    lang_counts = {}
+    # Language percentages by actual bytes (repos/{repo}/languages):
+    # top 3 named languages, everything else aggregated as "other".
+    lang_bytes = {}
     for r in public_repos:
-        lang = r.get("language")
-        if lang:
-            lang_counts[lang] = lang_counts.get(lang, 0) + 1
-    total_lang = sum(lang_counts.values()) or 1
-    top_langs = sorted(lang_counts.items(), key=lambda x: x[1], reverse=True)[:5]
-    lang_pcts = [(name, round(count * 100 / total_lang)) for name, count in top_langs]
+        try:
+            lang_map = gh_rest(f"https://api.github.com/repos/{USERNAME}/{r.get('name')}/languages")
+        except Exception:
+            lang_map = {}
+        for lname, lbytes in (lang_map or {}).items():
+            lang_bytes[lname] = lang_bytes.get(lname, 0) + int(lbytes)
+    total_bytes = sum(lang_bytes.values())
+    lang_pcts = []
+    if total_bytes > 0:
+        sorted_langs = sorted(lang_bytes.items(), key=lambda x: -x[1])
+        lang_pcts = [(name, round(b * 100 / total_bytes)) for name, b in sorted_langs[:3]]
+        if len(sorted_langs) > 3:
+            other_pct = 100 - sum(p for _, p in lang_pcts)
+            if other_pct > 0:
+                lang_pcts.append(("other", other_pct))
+    else:
+        lang_counts = {}
+        for r in public_repos:
+            lang = r.get("language")
+            if lang:
+                lang_counts[lang] = lang_counts.get(lang, 0) + 1
+        total_lang = sum(lang_counts.values()) or 1
+        top_langs = sorted(lang_counts.items(), key=lambda x: x[1], reverse=True)[:5]
+        lang_pcts = [(name, round(count * 100 / total_lang)) for name, count in top_langs]
 
     gql = fetch_contributions_graphql()
     local_avatar = load_avatar_data_uri("")
@@ -748,7 +821,7 @@ def _scatter_offset(ci, row, y):
 
 def combined_banner(data):
     # --- profile image: avatar pixelated into tiny squares ---
-    cols, rows_n = 39, 25
+    cols, rows_n = 58, 37
     zx, zy, zw, zh = 36, 36, 216, 140
     cell_w, cell_h = zw / cols, zh / rows_n
     lum_rows = fetch_avatar_luminance(data)
@@ -769,7 +842,7 @@ def combined_banner(data):
                 elif lum < 0.65:
                     fill = "#9b0c10"
                 elif lum < 0.80:
-                    fill = "#56090d"
+                    fill = "#661016"
                 else:
                     fill = "#3a0609"
                 cells.append((zx + c * cell_w, zy + r * cell_h, fill))
@@ -904,8 +977,22 @@ def combined_stack():
         row, col = divmod(i, 8)
         x = 48 + col * 101
         y = 56 + row * 86
+        multi = fetch_multi_icon(*MULTI_ICONS[label]) if label in MULTI_ICONS else None
         path_d = fetch_icon_path(ICON_SLUGS.get(label))
-        if path_d:
+        if multi:
+            vb_w, vb_h, defs_markup, mpaths = multi
+            mscale = min(36 / vb_w, 36 / vb_h)
+            mox = x + 4 + (36 - vb_w * mscale) / 2
+            moy = y + 4 + (36 - vb_h * mscale) / 2
+            mpaths_svg = "".join(
+                f'<path d="{d}" fill="{fill or accent}"/>' for d, fill in mpaths
+            )
+            icon = (
+                f'<rect x="{x}" y="{y}" width="44" height="44" rx="10" fill="#160c0c" stroke="#2e1515"/>'
+                f"{defs_markup}"
+                f'<g transform="translate({mox:.1f},{moy:.1f}) scale({mscale:.4f})">{mpaths_svg}</g>'
+            )
+        elif path_d:
             fill = "#e5e7eb" if label in ("Rust", "Shell", "PHP") else accent
             icon = (
                 f'<rect x="{x}" y="{y}" width="44" height="44" rx="10" fill="#160c0c" stroke="#2e1515"/>'
