@@ -1081,10 +1081,17 @@ def combined_3d(data):
             return 3, count
         return 4, count
 
+    max_count = 1
+    for _wk in weeks:
+        for _day in _wk.get("contributionDays", []):
+            max_count = max(max_count, int(_day.get("contributionCount", 0)))
+
     def cube_height(level, count):
-        if level == 0:
+        if level == 0 or count == 0:
             return 3
-        return min(64, int(6 + (count ** 0.75) * 7))
+        # Linear scale against the calendar's actual max: no cap saturation,
+        # tallest tower (max count) = 64px, every other day proportional.
+        return max(5, int(5 + (count / max_count) * 59))
 
     ox, oy = 300, 104
     parts = [W("fade", 1, 12, _section_header("3d contributions", "isometric · last year", sub_x=204))]
