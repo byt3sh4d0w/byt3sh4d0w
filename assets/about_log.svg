@@ -1,8 +1,43 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="245" viewBox="0 0 880 245">
-  <rect width="880" height="245" rx="14" fill="#0d0808" stroke="#2a1212" stroke-width="1.5"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="240" viewBox="0 0 880 240">
+  <rect width="880" height="240" rx="14" fill="#0d0808" stroke="#2a1212" stroke-width="1.5"/>
   <rect x="28" y="24" width="12" height="12" rx="2" fill="#ff2a2a"/>
   <text x="48" y="35" font-family="ui-monospace, monospace" font-size="15" font-weight="700" fill="#ffffff">about</text>
-  <text x="112" y="35" font-family="ui-monospace, monospace" font-size="13" fill="#8b7373">git log --graph</text>
-  <line x1="37" y1="80" x2="37" y2="212" stroke="#e61c24" stroke-width="2" opacity="0.7"/>
-  <rect x="31" y="68" width="12" height="12" rx="2" fill="none" stroke="#ff2a2a" stroke-width="2"/><text x="58" y="78" font-family="ui-monospace, monospace" font-size="13" fill="#8b7373">2ae9794</text><text x="132" y="78" font-family="ui-monospace, monospace" font-size="13" font-weight="600" fill="#ff4d4d">(HEAD -&gt; main) working on byt3sh4d0w</text><text x="848" y="78" text-anchor="end" font-family="ui-monospace, monospace" font-size="12" fill="#736666">this week</text><rect x="31" y="101" width="12" height="12" rx="2" fill="#e61c24"/><text x="58" y="111" font-family="ui-monospace, monospace" font-size="13" fill="#8b7373">b83fbd9</text><text x="132" y="111" font-family="ui-monospace, monospace" font-size="13" font-weight="600" fill="#e5e7eb">worked on Nexsus-Downloder</text><text x="848" y="111" text-anchor="end" font-family="ui-monospace, monospace" font-size="12" fill="#736666">this week</text><rect x="31" y="134" width="12" height="12" rx="2" fill="#e61c24"/><text x="58" y="144" font-family="ui-monospace, monospace" font-size="13" fill="#8b7373">388d6a8</text><text x="132" y="144" font-family="ui-monospace, monospace" font-size="13" font-weight="600" fill="#e5e7eb">worked on DevLens</text><text x="848" y="144" text-anchor="end" font-family="ui-monospace, monospace" font-size="12" fill="#736666">this week</text><rect x="31" y="167" width="12" height="12" rx="2" fill="#e61c24"/><text x="58" y="177" font-family="ui-monospace, monospace" font-size="13" fill="#8b7373">aa5c85f</text><text x="132" y="177" font-family="ui-monospace, monospace" font-size="13" font-weight="600" fill="#e5e7eb">tracked 7 public repositories</text><text x="848" y="177" text-anchor="end" font-family="ui-monospace, monospace" font-size="12" fill="#736666">2027-01-02</text><rect x="31" y="200" width="12" height="12" rx="2" fill="#e61c24"/><text x="58" y="210" font-family="ui-monospace, monospace" font-size="13" fill="#8b7373">8e53152</text><text x="132" y="210" font-family="ui-monospace, monospace" font-size="13" font-weight="600" fill="#e5e7eb">init: Python &amp; systems developer</text><text x="848" y="210" text-anchor="end" font-family="ui-monospace, monospace" font-size="12" fill="#736666">since 2024</text>
+  <text x="110" y="35" font-family="ui-monospace, monospace" font-size="13" fill="#8b7373">git log --graph</text>
+  <line x1="37" y1="78" x2="37" y2="210" stroke="#e61c24" stroke-width="2" opacity="0.7"/>
+  
+  <g opacity="0">
+    <animate attributeName="opacity" from="0" to="1" dur="0.45s" begin="0.0s" fill="freeze"/>
+    <rect x="31" y="66" width="12" height="12" rx="2" fill="none" stroke="#ff2a2a" stroke-width="2"/>
+    <text x="58" y="76" font-family="ui-monospace, monospace" font-size="13" fill="#8b7373">2ae9794</text>
+    <text x="132" y="76" font-family="ui-monospace, monospace" font-size="13" font-weight="600" fill="#ff4d4d">(HEAD -&gt; main) working on byt3sh4d0w</text>
+    <text x="840" y="76" text-anchor="end" font-family="ui-monospace, monospace" font-size="12" fill="#736666">this week</text>
+  </g>
+  <g opacity="0">
+    <animate attributeName="opacity" from="0" to="1" dur="0.45s" begin="0.25s" fill="freeze"/>
+    <rect x="31" y="100" width="12" height="12" rx="2" fill="#e61c24"/>
+    <text x="58" y="110" font-family="ui-monospace, monospace" font-size="13" fill="#8b7373">b83fbd9</text>
+    <text x="132" y="110" font-family="ui-monospace, monospace" font-size="13" font-weight="600" fill="#e5e7eb">worked on Nexsus-Downloder</text>
+    <text x="840" y="110" text-anchor="end" font-family="ui-monospace, monospace" font-size="12" fill="#736666">recent</text>
+  </g>
+  <g opacity="0">
+    <animate attributeName="opacity" from="0" to="1" dur="0.45s" begin="0.5s" fill="freeze"/>
+    <rect x="31" y="134" width="12" height="12" rx="2" fill="#e61c24"/>
+    <text x="58" y="144" font-family="ui-monospace, monospace" font-size="13" fill="#8b7373">388d6a8</text>
+    <text x="132" y="144" font-family="ui-monospace, monospace" font-size="13" font-weight="600" fill="#e5e7eb">worked on DevLens</text>
+    <text x="840" y="144" text-anchor="end" font-family="ui-monospace, monospace" font-size="12" fill="#736666">recent</text>
+  </g>
+  <g opacity="0">
+    <animate attributeName="opacity" from="0" to="1" dur="0.45s" begin="0.75s" fill="freeze"/>
+    <rect x="31" y="168" width="12" height="12" rx="2" fill="#e61c24"/>
+    <text x="58" y="178" font-family="ui-monospace, monospace" font-size="13" fill="#8b7373">4fa6c96</text>
+    <text x="132" y="178" font-family="ui-monospace, monospace" font-size="13" font-weight="600" fill="#e5e7eb">tracking 7 public repositories</text>
+    <text x="840" y="178" text-anchor="end" font-family="ui-monospace, monospace" font-size="12" fill="#736666">2027-01-02</text>
+  </g>
+  <g opacity="0">
+    <animate attributeName="opacity" from="0" to="1" dur="0.45s" begin="1.0s" fill="freeze"/>
+    <rect x="31" y="202" width="12" height="12" rx="2" fill="#e61c24"/>
+    <text x="58" y="212" font-family="ui-monospace, monospace" font-size="13" fill="#8b7373">8e53152</text>
+    <text x="132" y="212" font-family="ui-monospace, monospace" font-size="13" font-weight="600" fill="#e5e7eb">init: Python &amp; backend developer</text>
+    <text x="840" y="212" text-anchor="end" font-family="ui-monospace, monospace" font-size="12" fill="#736666">since 2024</text>
+  </g>
 </svg>
