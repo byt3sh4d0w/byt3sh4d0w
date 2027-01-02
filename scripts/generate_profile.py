@@ -992,7 +992,7 @@ def combined_streak(data):
             1,
             14,
             "".join(
-                f'<text x="{80 + i * 39}" y="68" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">{m}</text>'
+                f'<text x="{80 + i * 39}" y="88" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">{m}</text>'
                 for i, m in enumerate(months)
             ),
         )
@@ -1002,9 +1002,9 @@ def combined_streak(data):
             "fade",
             1,
             14,
-            '<text x="32" y="100" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">Mon</text>'
-            '<text x="32" y="130" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">Wed</text>'
-            '<text x="32" y="160" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">Fri</text>',
+            '<text x="32" y="120" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">Mon</text>'
+            '<text x="32" y="142" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">Wed</text>'
+            '<text x="32" y="164" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">Fri</text>',
         )
     )
     show_weeks = weeks[-52:] if weeks else [{}] * 52
@@ -1014,10 +1014,10 @@ def combined_streak(data):
             color = "#1b0d0d"
             if d_idx < len(days):
                 color = level_colors.get(days[d_idx].get("contributionLevel", "NONE"), "#1b0d0d")
-            x = 76 + w_idx * 9
-            y = 78 + d_idx * 15
+            x = 76 + w_idx * 11
+            y = 100 + d_idx * 11
             parts.append(
-                f'<rect x="{x}" y="{y}" width="8" height="8" rx="2" fill="{color}" {_cls("pop", min(7, 1 + w_idx // 7), 14)}/>'
+                f'<rect x="{x}" y="{y}" width="10" height="10" rx="2" fill="{color}" {_cls("pop", min(7, 1 + w_idx // 7), 14)}/>'
             )
     # Less/More legend filling the area below the graph (square cells)
     legend_colors = ["#1b0d0d", "#5e1114", "#9c161b", "#d61e25", "#ff6b6b"]
@@ -1031,19 +1031,8 @@ def combined_streak(data):
     current = data.get("current_streak") or 0
     longest = data.get("longest_streak") or 0
     cur_rng, long_rng = streak_ranges(data)
-    flame_path = fetch_icon_path("flame")
-    if flame_path:
-        flame_svg = f'<g transform="translate(601,36) scale(0.95)"><path d="{flame_path}" fill="#ff5b55"/></g>'
-    else:
-        flame_svg = '<path d="M612 34C620 44 624 52 620 60C617 66 609 68 604 64C599 60 600 52 604 46C606 50 608 52 610 52C609 46 610 40 612 34Z" fill="#ff5b55"/>'
     card = (
         '<line x1="672" y1="64" x2="672" y2="196" stroke="#2e1515" stroke-width="2"/>'
-        '<circle cx="612" cy="108" r="50" fill="none" stroke="#2e1515" stroke-width="10"/>'
-        '<circle cx="612" cy="108" r="50" fill="none" stroke="#e61c24" stroke-width="10"/>'
-        + flame_svg
-        + f'<text x="612" y="119" text-anchor="middle" font-family="ui-monospace, monospace" font-size="26" font-weight="700" fill="#ffffff">{current}</text>'
-        + '<text x="612" y="182" text-anchor="middle" font-family="ui-monospace, monospace" font-size="15" font-weight="700" fill="#ff2a2a">Current Streak</text>'
-        + (f'<text x="612" y="202" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">{esc(cur_rng)}</text>' if cur_rng else "")
         + f'<text x="758" y="119" text-anchor="middle" font-family="ui-monospace, monospace" font-size="26" font-weight="700" fill="#ffffff">{longest}</text>'
         + '<text x="758" y="182" text-anchor="middle" font-family="ui-monospace, monospace" font-size="15" font-weight="700" fill="#e5e7eb">Longest Streak</text>'
         + (f'<text x="758" y="202" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">{esc(long_rng)}</text>' if long_rng else "")
@@ -1190,6 +1179,24 @@ def combined_3d(data):
             f'<text x="{lx}" y="{ly}" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" fill="#a39393">{esc(label)}</text>'
         )
     parts.append(W("fade", 6, 12, "".join(radar)))
+
+    # Current Streak ring card, centered exactly above the donut (same x=92 column)
+    _cur = data.get("current_streak") or 0
+    _cur_rng, _long_rng = streak_ranges(data)
+    _flame = fetch_icon_path("flame")
+    if _flame:
+        _flame_svg = f'<g transform="translate(81,76) scale(0.95)"><path d="{_flame}" fill="#ff5b55"/></g>'
+    else:
+        _flame_svg = '<path d="M92 70C100 80 104 88 100 96C97 102 89 104 84 100C79 96 80 88 84 82C86 86 88 88 90 88C89 82 90 76 92 70Z" fill="#ff5b55"/>'
+    _ccard = (
+        '<circle cx="92" cy="140" r="50" fill="none" stroke="#2e1515" stroke-width="10"/>'
+        '<circle cx="92" cy="140" r="50" fill="none" stroke="#e61c24" stroke-width="10"/>'
+        + _flame_svg
+        + f'<text x="92" y="151" text-anchor="middle" font-family="ui-monospace, monospace" font-size="26" font-weight="700" fill="#ffffff">{_cur}</text>'
+        + '<text x="92" y="214" text-anchor="middle" font-family="ui-monospace, monospace" font-size="15" font-weight="700" fill="#ff2a2a">Current Streak</text>'
+        + (f'<text x="92" y="234" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" fill="#8b7373">{esc(_cur_rng)}</text>' if _cur_rng else "")
+    )
+    parts.append(W("fade", 6, 12, _ccard))
 
     # --- bottom stats row ---
     stats_row = (
